@@ -21,5 +21,7 @@ Culori: portocaliu #F26541, negru #1A1A1A, gri; font Lato. SMS-urile se scriu f�
 `src/app.js` rutele, `src/pages.js` paginile, `src/auth.js` coduri, sesiuni și limite, `src/sms.js` trimiterea, `migrations/` baza de date.
 - Intrare: telefon românesc → cod din 6 cifre → contul existent, sau acceptarea termenilor și cont nou. Fără parolă.
 - **`SMS_MODE=test` arată codul pe pagină**, deci oricine poate intra în orice cont: numai cu parola din nginx. Fără mod de test și fără furnizor nu se poate intra.
+- Memo-uri și alerte: `src/memos.js` (reguli și interogări, mereu cu id-ul contului). Alertă fără dată = sugestie inactivă. Zilele se numără după ora României.
+- **Încă nefăcute:** trimiterea mesajelor, pozele, alegerea telefoanelor și emailurilor pe alertă, plata.
 - Paginile merg fără JavaScript. Fără stiluri inline (CSP le blochează).
 - Teste: `TEST_DATABASE_URL=postgres://... npm test`. Șterg schema `public` a acelei baze.

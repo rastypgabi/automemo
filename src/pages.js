@@ -1,3 +1,4 @@
+import { DAYS, KINDS } from './memos.js';
 import { showPhone } from './phone.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -47,18 +48,76 @@ export const newAccount = ({ phone: p, error }) => card('Cont nou', 'Îți facem
 <label class="bifa"><input type="checkbox" name="termeni" value="da" required><span>Sunt de acord cu <a href="/termeni" target="_blank">termenii</a> și am citit pagina despre <a href="/confidentialitate" target="_blank">confidențialitate</a>.</span></label>${err(error)}
 <button class="buton">Fă-mi contul</button></form>`);
 
-const app = (title, on, body) => doc(title, `<div class="app"><nav class="negru" aria-label="Navigare"><a class="marca" href="/memo">${logo(40)}<span>AutoMemo</span></a>
-<a class="fila" href="/memo"${on === 'memo' ? ' aria-current="page"' : ''}>Memo</a><a class="fila" href="/cont"${on === 'cont' ? ' aria-current="page"' : ''}>Contul meu</a></nav><main><h1>${title}</h1>${body}</main></div>`);
+const MONTHS = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'];
+const day = (iso) => Number(iso.slice(8));
+const month = (iso) => MONTHS[Number(iso.slice(5, 7)) - 1];
+const longDate = (iso) => `${day(iso)} ${month(iso)} ${iso.slice(0, 4)}`;
+const left = (n) => (n < 0 ? `expirat de ${zile(-n)}` : n === 0 ? 'expiră azi' : n === 1 ? 'expiră mâine' : `în ${zile(n)}`);
+const urgency = (n) => (n == null ? '' : n < 0 ? 'expirat' : n <= 30 ? 'curand' : '');
+const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const picture = (kind, cls = '') => `<img class="poza ${kind} ${cls}" src="/${kind}.svg" alt="">`;
 
-export const memo = () => app('Memo', 'memo', `<section class="gol"><h2>Ești în contul tău</h2>
-<p>Aici vor sta mașinile și actele tale. Adăugarea de memo-uri și alerte este următorul pas la care lucrăm.</p></section>`);
+const app = (title, on, { counts }, body, { back, action = '' } = {}) => {
+  const tab = (key, href, label, n) => `<a class="fila" href="${href}"${on === key ? ' aria-current="page"' : ''}>${label}${n == null ? '' : ` <b>${n}</b>`}</a>`;
+  return doc(title, `<div class="app"><nav class="negru" aria-label="Navigare"><a class="marca" href="/memo">${logo(40)}<span>AutoMemo</span></a>
+${tab('memo', '/memo', 'Memo', counts.memos)}${tab('alerte', '/alerte', 'Alerte', counts.alerts)}${tab('cont', '/cont', 'Cont')}</nav>
+<main>${back ? `<a class="inapoi" href="${back[0]}">‹ ${esc(back[1])}</a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}</div>${body}</main></div>`);
+};
 
-export const account = ({ user, error }) => app('Contul meu', 'cont', `
-<section class="proba">${user.trial_days > 0 ? `<h2>Perioadă gratuită</h2><p>Mai ai ${zile(user.trial_days)}.</p>` : '<h2>Perioada gratuită s-a încheiat</h2><p>Abonamentul va putea fi plătit aici.</p>'}</section>
-<dl><dt>Telefon</dt><dd>${esc(showPhone(user.phone))}</dd></dl>
+const remove = (action, title, text, error) => `<details class="sterge"${error ? ' open' : ''}><summary>${title}</summary><form method="post" action="${action}"><p>${text}</p>
+<label class="bifa"><input type="checkbox" name="sigur" value="da" required><span>Da, vreau să șterg.</span></label>${err(error)}<button class="buton rosu">Șterge definitiv</button></form></details>`;
+const dateField = (name, value, label, cls = '') => `<label class="${cls}">${esc(label)}<input type="date" name="${name}" min="2000-01-01" max="2099-12-31" value="${esc(value)}"></label>`;
+
+export const memoList = (v) => app('Memo', 'memo', v, v.memos.length ? `<div class="lista">${v.memos.map((m) => `<a class="rand" href="/memo/${m.id}">${picture(m.kind)}<span><strong>${esc(m.name)}</strong>
+<em class="${urgency(m.days_left)}">${m.next_due ? `${esc(m.next_name)}, ${left(m.days_left)}` : 'Nicio dată pusă'}</em></span></a>`).join('')}</div>`
+  : `<section class="gol"><h2>Adaugă primul memo</h2><p>O mașină, un set de acte sau orice altceva cu termen. Pui datele o singură dată și le vezi aici, în ordinea în care expiră.</p><a class="buton" href="/memo/nou">Adaugă memo</a></section>`,
+{ action: v.memos.length ? '<a class="buton mic" href="/memo/nou">Adaugă memo</a>' : '' });
+
+export const newMemo = (v) => {
+  const k = KINDS[v.kind];
+  return app('Memo nou', 'memo', v, `<div class="tipuri">${Object.entries(KINDS).map(([key, x]) => `<a href="/memo/nou?tip=${key}"${key === v.kind ? ' aria-current="true"' : ''}>${picture(key)}${x.label}</a>`).join('')}</div>
+<form method="post" action="/memo/nou?tip=${v.kind}"><label>${k.field}<input name="nume" maxlength="60" placeholder="${k.example}" value="${esc(v.name)}" required autocomplete="off"></label>
+${k.suggested.length ? `<fieldset><legend>Când expiră?</legend><p class="gri">Completezi doar ce știi acum. Restul rămân inactive până pui data.</p>${k.suggested.map((n, i) => dateField(`data${i}`, v.dates?.[i] ?? '', n, 'linie')).join('')}</fieldset>` : '<p class="gri">Alertele le adaugi după ce salvezi.</p>'}
+${err(v.error)}<button class="buton">Salvează memo</button></form>`, { back: ['/memo', 'Memo'] });
+};
+
+export const memo = (v) => app(v.memo.name, 'memo', v, `${picture(v.memo.kind, 'mare')}
+<div class="lista">${v.memo.alerts.map((a) => `<a class="rand alerta" href="/alerta/${a.id}"><span><strong>${esc(a.name)}</strong><em class="${urgency(a.days_left)}">${a.due ? left(a.days_left) : 'Inactivă'}</em></span><b>${a.due ? longDate(a.due) : 'Pune data'}</b></a>`).join('')}</div>
+<a class="buton" href="/memo/${v.memo.id}/alerta">Creează o alertă</a>`,
+{ back: ['/memo', 'Memo'], action: `<a class="buton mic negru" href="/memo/${v.memo.id}/modifica">Modifică</a>` });
+
+export const editMemo = (v) => app('Modifică memo', 'memo', v, `<form method="post" action="/memo/${v.memo.id}/modifica"><label>${KINDS[v.memo.kind].field}<input name="nume" maxlength="60" value="${esc(v.name)}" required autocomplete="off"></label>
+${err(v.error)}<button class="buton">Salvează</button></form>${remove(`/memo/${v.memo.id}/sterge`, 'Șterge memo-ul', 'Se șterg și alertele lui. Nu se poate anula.', v.deleteError)}`,
+{ back: [`/memo/${v.memo.id}`, v.memo.name] });
+
+export const alert = (v) => {
+  const { alert: a, memo: m } = v;
+  const date = a.due && !v.error ? a.due.split('-').reverse().join('.') : null;
+  return app(a.id ? 'Alertă' : 'Alertă nouă', 'alerte', v, `${a.days_left < 0 ? '<p class="test"><strong>Termenul a trecut.</strong> Dacă ai reînnoit, pune mai jos data nouă.</p>' : ''}
+<form method="post" action="${a.id ? `/alerta/${a.id}` : `/memo/${m.id}/alerta`}"><label>Ce expiră?<input name="nume" maxlength="60" placeholder="Revizie, impozit, programare" value="${esc(a.name)}" required autocomplete="off"></label>
+${dateField('data', a.due ?? '', 'Data expirării')}
+<fieldset><legend>Cu câte zile înainte te anunțăm?</legend><div class="zile">${DAYS.map((d) => `<label><input type="radio" name="zile" value="${d}"${d === a.days_before ? ' checked' : ''} required><span>${d}</span></label>`).join('')}</div></fieldset>
+<fieldset><legend>La ce ore?</legend><div class="ore"><label>Prima<input type="time" name="ora1" value="${esc(a.first_time)}" required></label><label>A doua, opțional<input type="time" name="ora2" value="${esc(a.second_time)}"></label></div></fieldset>
+${err(v.error)}<button class="buton">Salvează alerta</button></form>
+${date ? `<section class="negru mesaj"><span>Mesajul pe care îl vei primi</span><p>${esc(plain(`AutoMemo: ${a.name} pentru ${m.name} expira pe ${date}, ${a.days_before === 1 ? 'maine' : `in ${zile(a.days_before)}`}.`))}</p></section>` : ''}
+${a.id ? remove(`/alerta/${a.id}/sterge`, 'Șterge alerta', 'Alerta dispare din acest memo. Nu se poate anula.', v.deleteError) : ''}`, { back: [`/memo/${m.id}`, m.name] });
+};
+
+export const alertList = (v) => {
+  const groups = [['Expirate', (a) => a.days_left < 0], ['În următoarele 30 de zile', (a) => a.days_left >= 0 && a.days_left <= 30], ['Mai târziu', (a) => a.days_left > 30]];
+  return app('Alerte', 'alerte', v, v.alerts.length ? groups.map(([title, test]) => {
+    const list = v.alerts.filter(test);
+    return list.length ? `<section class="grup"><h2>${title}</h2>${list.map((a) => `<a class="termen ${urgency(a.days_left)}" href="/alerta/${a.id}"><span class="zi"><strong>${day(a.due)}</strong>${month(a.due)}<small>${a.due.slice(0, 4)}</small></span><span class="ce"><strong>${esc(a.name)}</strong>${esc(a.memo_name)}</span><b>${left(a.days_left).replace('expirat ', '')}</b></a>`).join('')}</section>` : '';
+  }).join('') : `<section class="gol"><h2>Nicio alertă încă</h2><p>Alertele apar aici după ce pui o dată de expirare la un memo.</p><a class="buton" href="${v.counts.memos ? '/memo' : '/memo/nou'}">${v.counts.memos ? 'Vezi memo-urile' : 'Adaugă memo'}</a></section>`);
+};
+
+export const expired = (v) => app('Perioada gratuită s-a încheiat', 'cont', v, '<section class="gol"><p>Memo-urile și alertele tale sunt păstrate și le poți vedea, dar nu le mai poți adăuga sau modifica fără abonament.</p><a class="buton" href="/memo">Vezi memo-urile</a></section>');
+
+export const account = (v) => app('Contul meu', 'cont', v, `
+<section class="proba">${v.user.trial_days > 0 ? `<h2>Perioadă gratuită</h2><p>Mai ai ${zile(v.user.trial_days)}.</p>` : '<h2>Perioada gratuită s-a încheiat</h2><p>Abonamentul va putea fi plătit aici.</p>'}</section>
+<dl><dt>Telefon</dt><dd>${esc(showPhone(v.user.phone))}</dd></dl>
 <form method="post" action="/iesire"><button class="buton negru">Ieși din cont</button></form>
-<details${error ? ' open' : ''}><summary>Șterge contul</summary><form method="post" action="/cont/sterge"><p>Se șterg numărul tău și tot ce ai în cont. Nu se poate anula.</p>
-<label class="bifa"><input type="checkbox" name="sigur" value="da" required><span>Da, vreau să șterg contul.</span></label>${err(error)}<button class="buton rosu">Șterge definitiv</button></form></details>`);
+${remove('/cont/sterge', 'Șterge contul', 'Se șterg numărul tău și tot ce ai în cont. Nu se poate anula.', v.error)}`);
 
 export const message = (title, text) => doc(title, `${header()}<main class="lat text"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a href="/">Prima pagină</a></p></main>`);
 
@@ -75,7 +134,7 @@ export const terms = () => legal('Termeni și condiții', `
 
 export const privacy = () => legal('Confidențialitate', `
 <h2>Cine răspunde de date</h2><p>[Denumirea firmei, CUI, sediu, email].</p>
-<h2>Ce păstrăm și de ce</h2><ul><li>Numărul de telefon, ca să intri în cont și să primești mesajele (executarea contractului).</li><li>Data la care ai acceptat termenii și data la care se termină perioada gratuită.</li><li>La cererea unui cod, o formă criptată a adresei IP, ca să oprim abuzurile. Se șterge după cel mult o zi și ceva (interes legitim).</li></ul>
+<h2>Ce păstrăm și de ce</h2><ul><li>Numărul de telefon, ca să intri în cont și să primești mesajele (executarea contractului).</li><li>Memo-urile și alertele pe care le scrii tu: nume, date de expirare și orele de anunțare (executarea contractului).</li><li>Data la care ai acceptat termenii și data la care se termină perioada gratuită.</li><li>La cererea unui cod, o formă criptată a adresei IP, ca să oprim abuzurile. Se șterge după cel mult o zi și ceva (interes legitim).</li></ul>
 <h2>Cookie-uri</h2><p>Folosim numai două, strict necesare: unul cât scrii codul și unul care te ține conectat, cel mult 90 de zile. Nu folosim publicitate, statistici sau alte servicii de urmărire.</p>
 <h2>Cui le dăm</h2><p>Furnizorului de găzduire [nume] și furnizorului de SMS [nume], numai pentru funcționarea serviciului.</p>
 <h2>Cât timp</h2><p>Cât ai cont. Când îl ștergi, datele dispar din aplicație imediat, iar din copiile de siguranță în cel mult [30] de zile.</p>

@@ -3,6 +3,7 @@ import { extname } from 'node:path';
 import { createAuth, SESSION_DAYS } from './auth.js';
 import { createSms } from './sms.js';
 import { normalizePhone } from './phone.js';
+import { createMemos, KINDS, readAlert, readMemo } from './memos.js';
 import * as pages from './pages.js';
 
 const PUBLIC = new URL('../public/', import.meta.url);
@@ -21,12 +22,13 @@ const ERRORS = {
   wrong: 'Codul nu e bun. Verifică-l și scrie-l din nou.',
   expired: 'Codul a expirat sau a fost greșit de prea multe ori. Cere unul nou.',
   terms: 'Ca să facem contul, bifează că ești de acord cu termenii.',
-  confirm: 'Bifează că vrei să ștergi contul.',
+  confirm: 'Bifează mai întâi că vrei să ștergi.',
 };
 
 export function createApp({ pool, config }) {
   const sms = createSms(config.smsMode);
   const auth = createAuth({ pool, secret: config.secret, sms });
+  const memos = createMemos(pool);
   // __Host- cookies need https; plain names are only for work on a local machine.
   const prefix = config.secure ? '__Host-' : '';
   const SESSION = `${prefix}automemo`;
@@ -104,19 +106,90 @@ export function createApp({ pool, config }) {
       go(res, '/memo', signedIn(out.session));
     },
 
-    'GET /memo': async ({ res, user }) => (user ? send(res, 200, pages.memo({ user })) : go(res, '/intrare')),
-    'GET /cont': async ({ res, user }) => (user ? send(res, 200, pages.account({ user })) : go(res, '/intrare')),
     'POST /iesire': async ({ res, session }) => {
       if (session) await auth.signOut(session);
       go(res, '/', [cookie(SESSION, '', 0)]);
     },
-    'POST /cont/sterge': async ({ res, user, body }) => {
-      if (!user) return go(res, '/intrare');
-      if (body.get('sigur') !== 'da') return send(res, 422, pages.account({ user, error: ERRORS.confirm }));
-      await auth.deleteAccount(user);
-      go(res, '/', [cookie(SESSION, '', 0)]);
+  };
+
+  // Pages of a signed-in member. ":id" is a number. "edit" routes need an active subscription or free period.
+  const lost = (res) => send(res, 404, pages.message('Nu am găsit', 'Poate a fost șters. Întoarce-te la memo-urile tale.'));
+  const confirmed = (body) => body.get('sigur') === 'da';
+  const kindOf = (query) => (Object.hasOwn(KINDS, query.get('tip')) ? query.get('tip') : 'vehicul');
+  const emptyAlert = { name: '', due: '', days_before: 7, first_time: '07:00', second_time: '11:00' };
+  const member = {
+    'GET /memo': async (c) => c.show(pages.memoList, { memos: await memos.list(c.user.id) }),
+    'GET /alerte': async (c) => c.show(pages.alertList, { alerts: await memos.alerts(c.user.id) }),
+    'GET /cont': async (c) => c.show(pages.account, {}),
+    'POST /cont/sterge': async (c) => {
+      if (!confirmed(c.body)) return c.show(pages.account, { error: ERRORS.confirm }, 422);
+      await auth.deleteAccount(c.user);
+      go(c.res, '/', [cookie(SESSION, '', 0)]);
+    },
+    'GET /memo/nou': async (c) => c.show(pages.newMemo, { kind: kindOf(c.query) }),
+    'POST /memo/nou': async (c) => {
+      const kind = kindOf(c.query);
+      const typed = readMemo(c.body, kind);
+      if (typed.error) return c.show(pages.newMemo, { kind, ...typed }, 422);
+      go(c.res, `/memo/${await memos.create(c.user.id, kind, typed)}`);
+    },
+    'GET /memo/:id': async (c) => {
+      const memo = await memos.get(c.user.id, c.id);
+      return memo ? c.show(pages.memo, { memo }) : lost(c.res);
+    },
+    'GET /memo/:id/modifica': async (c) => {
+      const memo = await memos.get(c.user.id, c.id);
+      return memo ? c.show(pages.editMemo, { memo, name: memo.name }) : lost(c.res);
+    },
+    'POST /memo/:id/modifica': async (c) => {
+      const memo = await memos.get(c.user.id, c.id);
+      if (!memo) return lost(c.res);
+      const { name, error } = readMemo(new URLSearchParams({ nume: c.body.get('nume') ?? '' }), memo.kind);
+      if (error) return c.show(pages.editMemo, { memo, name, error }, 422);
+      await memos.rename(c.user.id, c.id, name);
+      go(c.res, `/memo/${c.id}`);
+    },
+    'POST /memo/:id/sterge': async (c) => {
+      const memo = await memos.get(c.user.id, c.id);
+      if (!memo) return lost(c.res);
+      if (!confirmed(c.body)) return c.show(pages.editMemo, { memo, name: memo.name, deleteError: ERRORS.confirm }, 422);
+      await memos.remove(c.user.id, c.id);
+      go(c.res, '/memo');
+    },
+    'GET /memo/:id/alerta': async (c) => {
+      const memo = await memos.get(c.user.id, c.id);
+      return memo ? c.show(pages.alert, { memo, alert: emptyAlert }) : lost(c.res);
+    },
+    'POST /memo/:id/alerta': async (c) => {
+      const memo = await memos.get(c.user.id, c.id);
+      if (!memo) return lost(c.res);
+      const alert = readAlert(c.body);
+      if (alert.error) return c.show(pages.alert, { memo, alert, error: alert.error }, 422);
+      await memos.addAlert(c.user.id, c.id, alert);
+      go(c.res, `/memo/${c.id}`);
+    },
+    'GET /alerta/:id': async (c) => {
+      const alert = await memos.getAlert(c.user.id, c.id);
+      return alert ? c.show(pages.alert, { alert, memo: { id: alert.memo_id, name: alert.memo_name } }) : lost(c.res);
+    },
+    'POST /alerta/:id': async (c) => {
+      const old = await memos.getAlert(c.user.id, c.id);
+      if (!old) return lost(c.res);
+      const alert = readAlert(c.body);
+      if (alert.error) return c.show(pages.alert, { memo: { id: old.memo_id, name: old.memo_name }, alert: { ...old, ...alert }, error: alert.error }, 422);
+      await memos.saveAlert(c.user.id, c.id, alert);
+      go(c.res, `/memo/${old.memo_id}`);
+    },
+    'POST /alerta/:id/sterge': async (c) => {
+      const old = await memos.getAlert(c.user.id, c.id);
+      if (!old) return lost(c.res);
+      if (!confirmed(c.body)) return c.show(pages.alert, { alert: old, memo: { id: old.memo_id, name: old.memo_name }, deleteError: ERRORS.confirm }, 422);
+      await memos.removeAlert(c.user.id, c.id);
+      go(c.res, `/memo/${old.memo_id}`);
     },
   };
+  // Without a subscription a member still sees everything, and can leave.
+  const alwaysOpen = new Set(['GET /memo', 'GET /alerte', 'GET /cont', 'POST /cont/sterge', 'GET /memo/:id', 'GET /alerta/:id']);
 
   async function serveFile(path, res) {
     const type = TYPES[extname(path)];
@@ -134,15 +207,17 @@ export function createApp({ pool, config }) {
 
   async function handler(req, res) {
     try {
-      const path = new URL(req.url, 'http://x').pathname;
+      const { pathname: path, searchParams: query } = new URL(req.url, 'http://x');
       const method = req.method === 'HEAD' ? 'GET' : req.method;
       if (path === '/healthz') {
         await pool.query('SELECT 1');
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         return res.end('ok');
       }
-      const route = routes[`${method} ${path}`];
-      if (!route) {
+      const id = /^\/(?:memo|alerta)\/(\d{1,18})(?=\/|$)/.exec(path)?.[1];
+      const key = `${method} ${id ? path.replace(id, ':id') : path}`;
+      const route = Object.hasOwn(routes, key) ? routes[key] : null;
+      if (!route && !Object.hasOwn(member, key)) {
         if (method === 'GET' && await serveFile(path, res)) return;
         return send(res, 404, pages.message('Pagina nu există', 'Verifică adresa sau întoarce-te la început.'));
       }
@@ -152,11 +227,13 @@ export function createApp({ pool, config }) {
       }
       const jar = cookies(req);
       const session = jar[SESSION];
-      await route({
-        req, res, session, login: jar[LOGIN] ?? '',
-        user: await auth.userOf(session),
-        body: method === 'POST' ? await form(req) : null,
-      });
+      const user = await auth.userOf(session);
+      const ctx = { req, res, session, user, id, query, login: jar[LOGIN] ?? '', body: method === 'POST' ? await form(req) : null };
+      if (route) return await route(ctx);
+      if (!user) return go(res, '/intrare');
+      ctx.show = async (page, data, status = 200) => send(res, status, page({ user, counts: await memos.counts(user.id), ...data }));
+      if (user.trial_days <= 0 && !alwaysOpen.has(key)) return await ctx.show(pages.expired, {}, 403);
+      await member[key](ctx);
     } catch (err) {
       if (!err.status) console.error(err);
       if (res.headersSent) return res.end();

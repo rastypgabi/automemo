@@ -28,7 +28,7 @@ before(async () => {
   [server, base] = await start('test');
   [offServer, offBase] = await start('');
 });
-beforeEach(() => pool.query('TRUNCATE users, login_codes, sessions'));
+beforeEach(() => pool.query('TRUNCATE users, login_codes, sessions CASCADE'));
 after(async () => { server.close(); offServer.close(); await pool.end(); });
 
 function browser(root = base) {
@@ -187,4 +187,82 @@ test('on https the cookies are locked to the site', async () => {
   assert.match(res.headers.get('set-cookie'), /^__Host-automemo_cod=.*HttpOnly; SameSite=Lax;.*Secure/);
   await res.text();
   s.close();
+});
+
+const inDays = async (n) => (await pool.query(`SELECT to_char((now() AT TIME ZONE 'Europe/Bucharest')::date + $1::int, 'YYYY-MM-DD') d`, [n])).rows[0].d;
+const goodAlert = { nume: 'Revizie', data: '2027-05-01', zile: '14', ora1: '08:00', ora2: '' };
+
+test('a memo with its suggested alerts, then the alert list', async () => {
+  const b = browser();
+  await join(b);
+  assert.match((await b.get('/memo')).html, /Adaugă primul memo/);
+  const made = await b.post('/memo/nou?tip=vehicul', { nume: '  B 101   AMO ', data0: await inDays(-3), data1: await inDays(5), data2: '', data3: await inDays(90) });
+  assert.match(made.to, /^\/memo\/\d+$/);
+  const page = (await b.get(made.to)).html;
+  assert.match(page, /<h1>B 101 AMO<\/h1>/);
+  assert.match(page, /RCA<\/strong><em class="expirat">expirat de 3 zile/);
+  assert.match(page, /Rovinietă<\/strong><em class="">Inactivă/);
+  const list = (await b.get('/alerte')).html;
+  assert.match(list, /Expirate[^]*RCA[^]*30 de zile[^]*ITP[^]*în 5 zile[^]*Mai târziu[^]*CASCO/);
+  assert.doesNotMatch(list, /Rovinietă/);
+  assert.match(list, /Memo <b>1<\/b>[^]*Alerte <b>3<\/b>/);
+});
+
+test('an alert is added, changed and deleted', async () => {
+  const b = browser();
+  await join(b);
+  const memo = (await b.post('/memo/nou?tip=altceva', { nume: 'Centrală' })).to;
+  assert.equal((await b.post(`${memo}/alerta`, goodAlert)).to, memo);
+  const path = /href="(\/alerta\/\d+)"/.exec((await b.get(memo)).html)[1];
+  assert.match((await b.get(path)).html, /AutoMemo: Revizie pentru Centrala expira pe 01\.05\.2027, in 14 zile\./);
+  await b.post(path, { ...goodAlert, nume: 'Revizie anuală', zile: '30', ora2: '12:30' });
+  const saved = (await b.get(path)).html;
+  assert.match(saved, /Revizie anuală/);
+  assert.match(saved, /value="30" checked/);
+  assert.match(saved, /name="ora2" value="12:30"/);
+  for (const bad of [{ nume: '' }, { data: '2027-02-30' }, { zile: '5' }, { ora1: '25:00' }, { ora2: '07:00' }, { nume: 'x'.repeat(61) }]) {
+    assert.equal((await b.post(path, { ...goodAlert, ...bad })).status, 422, JSON.stringify(bad));
+  }
+  assert.match((await b.get(path)).html, /Revizie anuală/);
+  assert.equal((await b.post(`${path}/sterge`, { x: '1' })).status, 422);
+  assert.equal((await b.post(`${path}/sterge`, { sigur: 'da' })).to, memo);
+  assert.equal((await b.get(path)).status, 404);
+});
+
+test('a memo is renamed and deleted with its alerts; text is escaped', async () => {
+  const b = browser();
+  await join(b);
+  const memo = (await b.post('/memo/nou?tip=acte', { nume: '<b>x</b>', data0: '2027-06-14' })).to;
+  assert.doesNotMatch((await b.get('/alerte')).html, /<b>x/);
+  await b.post(`${memo}/modifica`, { nume: 'Acte' });
+  assert.match((await b.get(memo)).html, /<h1>Acte</);
+  assert.equal((await b.post('/memo/nou?tip=acte', { nume: 'Y', data0: '2027-13-01' })).status, 422);
+  assert.equal((await b.post(`${memo}/sterge`, { sigur: 'da' })).to, '/memo');
+  assert.equal((await pool.query('SELECT count(*)::int n FROM alerts')).rows[0].n, 0);
+});
+
+test('nobody reaches the memos of another account', async () => {
+  const a = browser(), c = browser();
+  await join(a);
+  await join(c, '0799 999 999');
+  const memo = (await a.post('/memo/nou?tip=acte', { nume: 'Secret', data0: '2027-06-14' })).to;
+  const alert = /href="(\/alerta\/\d+)"/.exec((await a.get(memo)).html)[1];
+  for (const p of [memo, `${memo}/modifica`, `${memo}/alerta`, alert]) assert.equal((await c.get(p)).status, 404, p);
+  for (const [p, f] of [[`${memo}/modifica`, { nume: 'Z' }], [`${memo}/sterge`, { sigur: 'da' }], [`${memo}/alerta`, goodAlert], [alert, goodAlert], [`${alert}/sterge`, { sigur: 'da' }]]) {
+    assert.equal((await c.post(p, f)).status, 404, p);
+  }
+  assert.doesNotMatch((await c.get('/alerte')).html + (await c.get('/memo')).html, /Secret/);
+  assert.match((await a.get(alert)).html, /value="Buletin"/);
+  assert.equal((await browser().get(memo)).to, '/intrare');
+});
+
+test('after the free period everything is readable but not editable', async () => {
+  const b = browser();
+  await join(b);
+  const memo = (await b.post('/memo/nou?tip=acte', { nume: 'Acte', data0: '2027-06-14' })).to;
+  await pool.query(`UPDATE users SET trial_ends_at = now() - interval '1 day'`);
+  for (const p of ['/memo', '/alerte', '/cont', memo]) assert.equal((await b.get(p)).status, 200);
+  assert.equal((await b.get('/memo/nou')).status, 403);
+  assert.equal((await b.post(`${memo}/modifica`, { nume: 'Z' })).status, 403);
+  assert.match((await b.get(memo)).html, /<h1>Acte</);
 });

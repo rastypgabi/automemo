@@ -1,0 +1,25 @@
+# AutoMemo: note pentru Claude
+
+**Rasty deține proiectul și nu e programator.** Scrie-i în română, pe înțeles; partea tehnică o alegi tu.
+Complet separat de tapme.city: fără cod, conturi, cookie-uri sau bază de date comune. Mai târziu se mută pe automemo.ro.
+
+## Reguli
+- Publici doar după „ok publică”, apoi îi spui când e live.
+- Parole și chei numai în `deploy/.env` pe server, niciodată în cod, GitHub sau chat.
+- Cât mai puține date personale, fără trackere, fără scripturi sau fonturi externe (CSP în `src/app.js`).
+- Termenii și confidențialitatea sunt ciorne pentru avocat. Când schimbi ce date păstrăm, schimbă și pagina.
+
+## Produsul
+Memo = o mașină (număr sau serie de șasiu), acte sau orice altceva. Alertă = ceva ce expiră, legat de un memo: dată, cu câte zile
+înainte, două ore, pe ce telefoane și emailuri. La mașini se sugerează RCA, ITP, rovinietă, CASCO, inactive până se pune data.
+60 lei pe an, 60 de zile gratuit; fără abonament nu se mai poate adăuga sau modifica. Până la 8 poze pe memo, 6 telefoane, mai multe emailuri.
+Culori: portocaliu #F26541, negru #1A1A1A, gri; font Lato. SMS-urile se scriu fără diacritice.
+
+**Deschise, de decis cu Rasty:** firma, furnizorii de SMS și email, plata, limita de SMS-uri, mutarea datelor din aplicația veche, meniul pe telefon jos sau sus.
+
+## Codul
+`src/app.js` rutele, `src/pages.js` paginile, `src/auth.js` coduri, sesiuni și limite, `src/sms.js` trimiterea, `migrations/` baza de date.
+- Intrare: telefon românesc → cod din 6 cifre → contul existent, sau acceptarea termenilor și cont nou. Fără parolă.
+- **`SMS_MODE=test` arată codul pe pagină**, deci oricine poate intra în orice cont: numai cu parola din nginx. Fără mod de test și fără furnizor nu se poate intra.
+- Paginile merg fără JavaScript. Fără stiluri inline (CSP le blochează).
+- Teste: `TEST_DATABASE_URL=postgres://... npm test`. Șterg schema `public` a acelei baze.

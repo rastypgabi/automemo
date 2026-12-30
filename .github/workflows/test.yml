@@ -17,4 +17,14 @@ jobs:
       - run: npm ci
       - run: npm test
         env: { TEST_DATABASE_URL: "postgres://postgres:test@localhost:5432/postgres" }
-      - run: docker build -t automemo .
+      # The same installation as on the server, from this commit.
+      - name: Install and start as on the server
+        run: |
+          mkdir srv && cp deploy/compose.yml deploy/deploy.sh srv/
+          [ "$(git branch --show-current)" = main ] || git branch -f main HEAD
+          git clone -q . srv/repo
+          sed -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 32)/" -e "s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/" deploy/.env.example > srv/.env
+          AUTOMEMO_ROOT=$PWD/srv srv/deploy.sh
+          test "$(curl -s http://127.0.0.1:3100/healthz)" = ok
+          curl -s http://127.0.0.1:3100/intrare | grep -q 'Trimite codul'
+          cd srv && docker compose exec -T db pg_dump -U automemo -Fc automemo | head -c 5 | grep -q PGDMP

@@ -5,7 +5,9 @@ Complet separat de tapme.city: fără cod, conturi, cookie-uri sau bază de date
 
 ## Reguli
 - Publici doar după „ok publică”, apoi îi spui când e live.
-- Parole și chei numai în `deploy/.env` pe server, niciodată în cod, GitHub sau chat.
+- **`main` este live:** serverul ia singur orice commit de pe `main` (`deploy/deploy.sh`). Lucrezi pe o ramură și treci pe `main` numai cu testele verzi și după „ok publică”.
+- Migrațiile doar adaugă, ca versiunea veche să meargă dacă cea nouă e dată înapoi. `compose.yml`, `deploy.sh`, cron și nginx se schimbă pe server numai de Stefan.
+- Parole și chei numai în `/srv/automemo/.env` pe server, niciodată în cod, GitHub sau chat.
 - Cât mai puține date personale, fără trackere, fără scripturi sau fonturi externe (CSP în `src/app.js`).
 - Termenii și confidențialitatea sunt ciorne pentru avocat. Când schimbi ce date păstrăm, schimbă și pagina.
 

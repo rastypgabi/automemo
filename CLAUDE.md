@@ -15,7 +15,7 @@ Complet separat de tapme.city: fără cod, conturi, cookie-uri sau bază de date
 Memo = o mașină (număr sau serie de șasiu), acte sau orice altceva. Alertă = ceva ce expiră, legat de un memo: dată, cu câte zile
 înainte, două ore, pe ce telefoane și emailuri. La mașini se sugerează RCA, ITP, rovinietă, CASCO, inactive până se pune data.
 60 lei pe an, 60 de zile gratuit; fără abonament nu se mai poate adăuga sau modifica. Până la 8 poze pe memo, 6 telefoane, mai multe emailuri.
-Culori: portocaliu #F26541, negru #1A1A1A, gri; font Lato. SMS-urile se scriu fără diacritice.
+Culori (Rasty): numai portocaliu #F26541, negru #1A1A1A, trei griuri și alb, plus roșu aprins #E1000F doar pentru expirat, erori și ștergere; font Lato. SMS-urile se scriu fără diacritice.
 
 **Deschise, de decis cu Rasty:** firma, furnizorii de SMS și email, plata, limita de SMS-uri, mutarea datelor din aplicația veche.
 

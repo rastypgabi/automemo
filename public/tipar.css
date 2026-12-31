@@ -3,16 +3,10 @@
 --portocaliu:#F26541; /* Butoane, alerte, ce expiră curând. Textul pe el e negru. */
 --negru:#1A1A1A; /* Text, bara de jos, butoane secundare. */
 --gri:#5F6165; /* Explicații și butonul Memo. */
---gri-deschis:#F1F1F2; /* Fundal pentru căsuțe și rânduri. */
+--gri-deschis:#F1F1F2; /* Fundal pentru căsuțe, rânduri și desene. */
+--alb:#FFFFFF; /* Fundalul paginii, textul pe negru, gri și roșu. */
 --linie:#C9CACC; /* Linii între rânduri. */
---rosu:#B22400; /* Expirat, erori, ștergere. */
---portocaliu-inchis:#B93A14; /* Text portocaliu pe alb. */
---galben:#FFE9A8; /* Avertizări. */
---fundal:#E3E3E5; /* În jurul telefonului, pe calculator. */
---albastru:#2C6BED; /* Conturul câmpului ales. Nicăieri altundeva. */
---vehicul:#DCE3E8; /* Fundalul desenului pentru vehicule. */
---acte:#E9E1D6; /* Fundalul desenului pentru acte. */
---altceva:#F7D9CF; /* Fundalul desenului pentru altceva. */
+--rosu:#E1000F; /* Numai expirat, erori și ștergere. */
 --titlu:38px; /* Titlul paginii. */
 --subtitlu:24px; /* Titlul unei secțiuni. */
 --nume:20px; /* Nume, date, ce scrii în câmpuri. */

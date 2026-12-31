@@ -10,7 +10,8 @@ export const ICONS = {
   telefon: ['Telefon', '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.500h2"/>'],
   email: ['Email', '<rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="M4 7.500l8 6 8-6"/>'],
   alerta: ['Alertă', '<path d="M5.500 16.500c1.800-1.500 2-3.500 2-6a4.500 4.500 0 0 1 9 0c0 2.500.2 4.500 2 6zM10 20h4"/>'],
-  zile: ['Zile', '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.200 2"/>'],
   iesire: ['Ieșire', '<path d="M13 4H5v16h8M10 12h10M16 8l4 4-4 4"/>'],
 };
 export const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name][1]}</svg>`;
+// A wall calendar with the number of days on its page, in the colour of the text beside it.
+export const calendar = (days) => `<span class="calendar${days > 99 ? ' lung' : ''}" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="currentColor" fill-rule="evenodd" d="M7 6h34a6 6 0 0 1 6 6v29a6 6 0 0 1-6 6H7a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6zM4 18v22.500a3.500 3.500 0 0 0 3.500 3.500h33a3.500 3.500 0 0 0 3.500-3.500V18zM9 11.500a4.500 4.500 0 1 0 9 0 4.500 4.500 0 1 0-9 0zM30 11.500a4.500 4.500 0 1 0 9 0 4.500 4.500 0 1 0-9 0z"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M13.500 3v8M34.500 3v8"/></svg><span>${days}</span></span>`;

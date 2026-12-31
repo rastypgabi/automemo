@@ -1,6 +1,6 @@
 import { DAYS, KINDS } from './memos.js';
 import { MAX_CONTACTS } from './contacts.js';
-import { icon } from './icons.js';
+import { icon, calendar } from './icons.js';
 import { MAX_PHOTOS } from './photos.js';
 import { showPhone } from './phone.js';
 
@@ -152,7 +152,7 @@ ${a.id ? remove(`/alerta/${a.id}/sterge`, 'Șterge alerta', 'Alerta dispare din 
 
 const MONTH_NAMES = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
 export const alertList = (v) => {
-  const row = (a) => `<a class="termen${a.days_left < 0 ? ' expirat' : ''}" href="/alerta/${a.id}"><span class="zi">${a.due.slice(8)}</span><span class="ce"><strong>${esc(a.name)}</strong>${esc(a.memo_name)}</span><b title="${left(a.days_left)}">${icon('zile')}<span aria-hidden="true">${Math.abs(a.days_left)}</span><span class="ascuns">${left(a.days_left)}</span></b></a>`;
+  const row = (a) => `<a class="termen${a.days_left < 0 ? ' expirat' : ''}" href="/alerta/${a.id}"><span class="zi">${a.due.slice(8)}</span><span class="ce"><strong>${esc(a.name)}</strong>${esc(a.memo_name)}</span><b title="${left(a.days_left)}">${calendar(Math.abs(a.days_left))}<span class="ascuns">${left(a.days_left)}</span></b></a>`;
   const byMonth = (list) => [...new Set(list.map((a) => a.due.slice(0, 7)))].map((m) => `<h3>${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}</h3>${list.filter((a) => a.due.startsWith(m)).map(row).join('')}`).join('');
   return app('Alerte', 'alerte', v, v.alerts.length ? [['Alerte expirate', (a) => a.days_left < 0], ['Alerte active', (a) => a.days_left >= 0]].map(([title, test]) => {
     const list = v.alerts.filter(test);

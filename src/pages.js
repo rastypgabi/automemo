@@ -91,11 +91,12 @@ ${photos.length < MAX_PHOTOS ? `<label class="adauga" title="Adaugă poze">${ico
 export const photo = (v) => {
   const { photos, id, name } = v.memo;
   const i = photos.indexOf(v.id);
-  const to = (p, text) => (p ? `<a class="buton mic negru" href="/poza/${p}/vezi">${text}</a>` : '<span></span>');
-  return app(`Poza ${i + 1} din ${photos.length}`, 'memo', v, `<a href="/poza/${v.id}"><img class="intreaga" src="/poza/${v.id}" alt="Poza ${i + 1} pentru ${esc(name)}"></a>
-${photos.length > 1 ? `<div class="treceri">${to(photos[i - 1], `${icon('inapoi')}Înapoi`)}${to(photos[i + 1], `Înainte${icon('inainte')}`)}</div>` : ''}
-${i > 0 ? `<form method="post" action="/poza/${v.id}/prima"><button class="buton">Fă-o poza principală</button></form>` : ''}
-${remove(`/poza/${v.id}/sterge`, 'Șterge poza', 'Poza se șterge definitiv.', v.error)}`, { back: [`/memo/${id}`, name] });
+  const to = (p, cls, name, label) => (p ? `<a class="sageata ${cls}" href="/poza/${p}/vezi" aria-label="${label}" title="${label}">${icon(name)}</a>` : '');
+  const star = i > 0 ? `<form method="post" action="/poza/${v.id}/prima"><button class="rotund" aria-label="Fă-o poza principală" title="Fă-o poza principală">${icon('principala')}</button></form>`
+    : `<span class="rotund aleasa" role="img" aria-label="Poza principală" title="Poza principală">${icon('principala')}</span>`;
+  return app(`Poza ${i + 1} din ${photos.length}`, 'memo', v, `<div class="vezi"><a href="/poza/${v.id}"><img class="intreaga" src="/poza/${v.id}" alt="Poza ${i + 1} pentru ${esc(name)}"></a>${to(photos[i - 1], 'stanga', 'inapoi', 'Poza dinainte')}${to(photos[i + 1], 'dreapta', 'inainte', 'Poza următoare')}</div>
+<div class="intrebare" id="sterge"${v.error ? '' : ' popover'}><form method="post" action="/poza/${v.id}/sterge"><h2>Ștergi poza?</h2>${err(v.error)}<input type="hidden" name="sigur" value="da"><div class="doua"><button type="button" class="buton" popovertarget="sterge" popovertargetaction="hide">Nu</button><button class="buton rosu">Șterge</button></div></form></div>`,
+  { back: [`/memo/${id}`, name], action: `${star}<button type="button" class="rotund" popovertarget="sterge" aria-label="Șterge poza" title="Șterge poza">${icon('sterge')}</button>` });
 };
 
 const memoAlert = (a) => {

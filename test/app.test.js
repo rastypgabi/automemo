@@ -327,3 +327,76 @@ test('photos of another account cannot be seen, added or deleted', async () => {
   assert.equal((await a.get(`/poza/${id}/vezi`)).status, 200);
   assert.equal((await upload(a, memo)).status, 403);
 });
+
+const contactsOn = (page) => [...page.html.matchAll(/href="\/contact\/(\d+)"/g)].map((m) => m[1]);
+const ticked = (page) => [...page.html.matchAll(/name="cui" value="(\w+)" checked/g)].map((m) => m[1]);
+const alertForm = { nume: 'RCA', data: '2027-05-01', zile: '7', ora1: '07:00', ora2: '' };
+const alertsOf = (page) => [...page.html.matchAll(/href="\/alerta\/(\d+)"/g)].map((m) => m[1]);
+
+test('contacts: added, chosen for an alert, changed, removed', async () => {
+  const b = browser();
+  await join(b);
+  const memo = (await b.post('/memo/nou?tip=vehicul', { nume: 'B 1 AAA' })).to;
+  const [rca, itp] = alertsOf(await b.get(memo));
+  assert.doesNotMatch((await b.get(`/alerta/${rca}`)).html, /name="cui"/);
+  assert.equal((await b.post(`/contact/nou?tip=telefon&alerta=${rca}`, { nume: ' Ana  <b>', adresa: '0722 000 111' })).to, `/alerta/${rca}`);
+  assert.equal((await b.post('/contact/nou?tip=email', { nume: 'Birou', adresa: 'Birou@Exemplu.RO', toate: 'da' })).to, '/cont');
+  const account = await b.get('/cont');
+  assert.match(account.html, /Ana &#60;b&#62;.*0722 000 111/s);
+  assert.match(account.html, /birou@exemplu\.ro/);
+  const [ana, office] = contactsOn(account);
+  assert.deepEqual(ticked(await b.get(`/alerta/${rca}`)), ['eu', office]);
+
+  assert.equal((await b.post(`/alerta/${rca}`, alertForm)).status, 422, 'nobody ticked');
+  assert.equal((await b.post(`/alerta/${rca}`, [...Object.entries(alertForm), ['cui', ana], ['cui', office]])).to, memo);
+  assert.deepEqual(ticked(await b.get(`/alerta/${rca}`)), [ana, office]);
+  assert.equal((await b.post(`/alerta/${rca}`, { ...alertForm, cui: ana })).to, memo);
+  assert.deepEqual(ticked(await b.get(`/alerta/${rca}`)), [ana]);
+  assert.deepEqual(ticked(await b.get(`/alerta/${itp}`)), ['eu', office]);
+  await b.post(`${memo}/alerta`, { ...alertForm, nume: 'Revizie', cui: office });
+  assert.deepEqual(ticked(await b.get(`/alerta/${alertsOf(await b.get(memo)).find((a) => ![rca, itp].includes(a) && Number(a) > Number(itp) + 2)}`)), [office]);
+
+  assert.equal((await b.post(`/contact/${ana}`, { nume: 'Ana Pop', adresa: '0722 000 112' })).to, '/cont');
+  assert.match((await b.get('/cont')).html, /0722 000 112/);
+  assert.equal((await b.post(`/contact/${ana}/sterge`, { x: '1' })).status, 422);
+  assert.equal((await b.post(`/contact/${ana}/sterge`, { sigur: 'da' })).to, '/cont');
+  assert.deepEqual(ticked(await b.get(`/alerta/${rca}`)), ['eu'], 'an alert is never left with nobody');
+});
+
+test('contacts: bad ones refused, limits hold at the same moment', async () => {
+  const b = browser();
+  await join(b);
+  const add = (tip, nume, adresa) => b.post(`/contact/nou?tip=${tip}`, { nume, adresa });
+  for (const [t, n, a] of [['telefon', '', '0722000111'], ['telefon', 'x', '0212345678'], ['telefon', 'Eu', '0712 345 678'], ['telefon', 'x'.repeat(41), '0722000111'],
+    ['email', 'x', 'nu'], ['email', 'x', 'a@b'], ['email', 'x', 'a b@c.ro'], ['email', 'x', '<a>@c.ro'], ['email', 'x', 'a@b.ro,c@d.ro']]) assert.equal((await add(t, n, a)).status, 422, a);
+  const phones = await Promise.all(Array.from({ length: 8 }, (_, i) => add('telefon', 'P', `072200011${i}`)));
+  assert.equal(phones.filter((r) => r.status === 303).length, 5);
+  const emails = await Promise.all(Array.from({ length: 8 }, (_, i) => add('email', 'E', `e${i}@c.ro`)));
+  assert.equal(emails.filter((r) => r.status === 303).length, 6);
+  const account = await b.get('/cont');
+  assert.doesNotMatch(account.html, /Adaugă (telefon|email)/);
+  const last = contactsOn(account).pop();
+  await b.post(`/contact/${last}/sterge`, { sigur: 'da' });
+  const taken = /e\d@c\.ro/.exec((await b.get('/cont')).html)[0];
+  assert.match((await add('email', 'E', taken)).html, /E deja în listă/);
+});
+
+test('contacts of another account cannot be seen, used or deleted', async () => {
+  const a = browser(), c = browser();
+  await join(a);
+  await join(c, '0799 999 999');
+  await a.post('/contact/nou?tip=email', { nume: 'Ana', adresa: 'ana@c.ro' });
+  await c.post('/contact/nou?tip=email', { nume: 'Altul', adresa: 'altul@c.ro' });
+  const [id] = contactsOn(await a.get('/cont'));
+  assert.equal((await c.get(`/contact/${id}`)).status, 404);
+  assert.equal((await c.post(`/contact/${id}`, { nume: 'x', adresa: 'x@c.ro' })).status, 404);
+  assert.equal((await c.post(`/contact/${id}/sterge`, { sigur: 'da' })).status, 404);
+  const memo = (await c.post('/memo/nou?tip=vehicul', { nume: 'C' })).to;
+  const [alert] = alertsOf(await c.get(memo));
+  assert.equal((await c.post(`/alerta/${alert}`, { ...alertForm, cui: id })).status, 422);
+  await c.post(`/alerta/${alert}`, [...Object.entries(alertForm), ['cui', 'eu'], ['cui', id]]);
+  assert.equal((await pool.query('SELECT count(*)::int n FROM alert_contacts')).rows[0].n, 0);
+  await pool.query(`UPDATE users SET trial_ends_at = now() - interval '1 day'`);
+  assert.equal((await a.post('/contact/nou?tip=email', { nume: 'x', adresa: 'x@c.ro' })).status, 403);
+  assert.equal((await a.post(`/contact/${id}/sterge`, { sigur: 'da' })).to, '/cont');
+});

@@ -1,4 +1,5 @@
 import { DAYS, KINDS } from './memos.js';
+import { MAX_CONTACTS } from './contacts.js';
 import { MAX_PHOTOS } from './photos.js';
 import { showPhone } from './phone.js';
 
@@ -106,6 +107,33 @@ export const editMemo = (v) => app('Modifică memo', 'memo', v, `<form method="p
 ${err(v.error)}<button class="buton">Salvează</button></form>${remove(`/memo/${v.memo.id}/sterge`, 'Șterge memo-ul', 'Se șterg și alertele și pozele lui. Nu se poate anula.', v.deleteError)}`,
 { back: [`/memo/${v.memo.id}`, v.memo.name] });
 
+const where = (c) => (c.kind === 'telefon' ? showPhone(c.address) : c.address);
+const NOT_YET = '<p class="gri">Deocamdată doar păstrăm alegerile. Nu trimitem încă mesaje.</p>';
+const people = ({ user, contacts, alert: a }) => {
+  const box = (value, on, name, at) => `<label class="om"><input type="checkbox" name="cui" value="${value}"${on ? ' checked' : ''}><span><strong>${esc(name)}</strong>${esc(at)}</span></label>`;
+  const own = showPhone(user.phone);
+  const add = (kind, text) => `<a href="/contact/nou?tip=${kind}${a.id ? `&amp;alerta=${a.id}` : ''}">${text}</a>`;
+  return `<fieldset><legend>Cine primește mesajul?</legend>${contacts.length
+    ? box('eu', a.to_owner, 'Eu', own) + contacts.map((c) => box(c.id, a.contact_ids.includes(c.id), c.name, where(c))).join('')
+    : `<div class="om"><span><strong>Eu</strong>${own}</span></div>`}
+${a.id ? `<p class="adaugari">${add('telefon', 'Adaugă telefon')}${add('email', 'Adaugă email')}</p>` : ''}${NOT_YET}</fieldset>`;
+};
+
+export const contact = (v) => {
+  const { contact: c, alertId } = v;
+  const phoneKind = c.kind === 'telefon';
+  const value = c.typed ?? (c.address ? where(c) : '');
+  return app(c.id ? c.name || 'Modifică' : phoneKind ? 'Telefon nou' : 'Email nou', 'cont', v, `
+<form method="post" action="${c.id ? `/contact/${c.id}` : `/contact/nou?tip=${c.kind}${alertId ? `&amp;alerta=${alertId}` : ''}`}">
+<label>Nume<input name="nume" maxlength="40" placeholder="Ana, Birou, Șofer" value="${esc(c.name)}" required autocomplete="off"></label>
+<label>${phoneKind ? 'Număr de telefon' : 'Adresă de email'}<input name="adresa" ${phoneKind ? 'type="tel" inputmode="tel" placeholder="0712 345 678"' : 'type="email" maxlength="254" placeholder="ana@exemplu.ro"'} value="${esc(value)}" required autocomplete="off"></label>
+${c.id ? '' : `<label class="bifa"><input type="checkbox" name="toate" value="da"${c.all ? ' checked' : ''}><span>Pune-l la toate alertele pe care le am acum</span></label>`}
+<p class="gri">Adaugă numai oameni care sunt de acord. Înainte de primul mesaj, fiecare va trebui să confirme.</p>
+${err(v.error)}<button class="buton">Salvează</button></form>
+${c.id ? remove(`/contact/${c.id}/sterge`, phoneKind ? 'Șterge telefonul' : 'Șterge emailul', 'Nu mai apare la nicio alertă. Alertele rămase fără nimeni vin la numărul tău.', v.deleteError) : ''}`,
+  { back: alertId ? [`/alerta/${alertId}`, 'Alertă'] : ['/cont', 'Contul meu'] });
+};
+
 export const alert = (v) => {
   const { alert: a, memo: m } = v;
   const date = a.due && !v.error ? a.due.split('-').reverse().join('.') : null;
@@ -114,8 +142,9 @@ export const alert = (v) => {
 ${dateField('data', a.due ?? '', 'Data expirării')}
 <fieldset><legend>Cu câte zile înainte te anunțăm?</legend><div class="zile">${DAYS.map((d) => `<label><input type="radio" name="zile" value="${d}"${d === a.days_before ? ' checked' : ''} required><span>${d}</span></label>`).join('')}</div></fieldset>
 <fieldset><legend>La ce ore?</legend><div class="ore"><label>Prima<input type="time" name="ora1" value="${esc(a.first_time)}" required></label><label>A doua, opțional<input type="time" name="ora2" value="${esc(a.second_time)}"></label></div></fieldset>
+${people(v)}
 ${err(v.error)}<button class="buton">Salvează alerta</button></form>
-${date ? `<section class="negru mesaj"><span>Mesajul pe care îl vei primi</span><p>${esc(plain(`AutoMemo: ${a.name} pentru ${m.name} expira pe ${date}, ${a.days_before === 1 ? 'maine' : `in ${zile(a.days_before)}`}.`))}</p></section>` : ''}
+${date ? `<section class="negru mesaj"><span>Așa va arăta mesajul</span><p>${esc(plain(`AutoMemo: ${a.name} pentru ${m.name} expira pe ${date}, ${a.days_before === 1 ? 'maine' : `in ${zile(a.days_before)}`}.`))}</p></section>` : ''}
 ${a.id ? remove(`/alerta/${a.id}/sterge`, 'Șterge alerta', 'Alerta dispare din acest memo. Nu se poate anula.', v.deleteError) : ''}`, { back: [`/memo/${m.id}`, m.name] });
 };
 
@@ -131,7 +160,10 @@ export const expired = (v) => app('Perioada gratuită s-a încheiat', 'cont', v,
 
 export const account = (v) => app('Contul meu', 'cont', v, `
 <section class="proba">${v.user.trial_days > 0 ? `<h2>Perioadă gratuită</h2><p>Mai ai ${zile(v.user.trial_days)}.</p>` : '<h2>Perioada gratuită s-a încheiat</h2><p>Abonamentul va putea fi plătit aici.</p>'}</section>
-<dl><dt>Telefon</dt><dd>${esc(showPhone(v.user.phone))}</dd></dl>
+<section class="oameni"><h2>Cine primește mesajele</h2><div class="lista"><div class="rand"><span><strong>Eu</strong><em>${esc(showPhone(v.user.phone))}</em></span></div>
+${v.contacts.map((c) => `<a class="rand" href="/contact/${c.id}"><span><strong>${esc(c.name)}</strong><em>${esc(where(c))}</em></span><b>Modifică</b></a>`).join('')}</div>
+<div class="doua">${[['telefon', 'Adaugă telefon'], ['email', 'Adaugă email']].map(([kind, text]) => (v.contacts.filter((c) => c.kind === kind).length < MAX_CONTACTS[kind] ? `<a class="buton mic" href="/contact/nou?tip=${kind}">${text}</a>` : '')).join('')}</div>
+<p class="gri">Cel mult 6 telefoane, cu al tău, și ${MAX_CONTACTS.email} adrese de email. La fiecare alertă alegi cine primește mesajul.</p>${NOT_YET}</section>
 <form method="post" action="/iesire"><button class="buton negru">Ieși din cont</button></form>
 ${remove('/cont/sterge', 'Șterge contul', 'Se șterg numărul tău și tot ce ai în cont. Nu se poate anula.', v.error)}`);
 
@@ -142,6 +174,7 @@ const legal = (title, body) => doc(title, `${header()}<main class="lat text"><p 
 export const terms = () => legal('Termeni și condiții', `
 <h2>Cine suntem</h2><p>Serviciul AutoMemo este oferit de [denumirea firmei, CUI, sediu, email].</p>
 <h2>Ce face serviciul</h2><p>AutoMemo îți trimite mesaje înainte de termenele pe care le introduci. Datele le pui tu, iar tu răspunzi de corectitudinea lor. Un mesaj poate întârzia sau poate să nu ajungă din motive care țin de operatorul de telefonie sau de email, așa că termenul legal rămâne răspunderea ta.</p>
+<h2>Alte persoane</h2><p>Poți adăuga telefoane și emailuri ale altor persoane numai cu acordul lor. Ele primesc mesaje numai după ce confirmă și pot renunța oricând.</p>
 <h2>Contul</h2><p>Contul se face cu un număr de telefon confirmat prin cod. Ai cel puțin [18] ani sau folosești serviciul pentru o firmă.</p>
 <h2>Perioada gratuită și abonamentul</h2><p>Primele 60 de zile sunt gratuite. Apoi abonamentul costă 60 lei pe an [TVA, mod de plată, reînnoire]. Nimic nu se plătește automat fără acordul tău.</p>
 <h2>Dreptul de retragere</h2><p>[Dreptul consumatorului de a se retrage în 14 zile și cum se aplică la serviciul deja început.]</p>
@@ -150,7 +183,7 @@ export const terms = () => legal('Termeni și condiții', `
 
 export const privacy = () => legal('Confidențialitate', `
 <h2>Cine răspunde de date</h2><p>[Denumirea firmei, CUI, sediu, email].</p>
-<h2>Ce păstrăm și de ce</h2><ul><li>Numărul de telefon, ca să intri în cont și să primești mesajele (executarea contractului).</li><li>Memo-urile și alertele pe care le scrii tu: nume, date de expirare și orele de anunțare (executarea contractului).</li><li>Pozele pe care le adaugi. Le micșorăm pe dispozitivul tău, iar locația salvată de telefon în ele nu ajunge la noi. Le vezi numai tu.</li><li>Data la care ai acceptat termenii și data la care se termină perioada gratuită.</li><li>La cererea unui cod, o formă criptată a adresei IP, ca să oprim abuzurile. Se șterge după cel mult o zi și ceva (interes legitim).</li></ul>
+<h2>Ce păstrăm și de ce</h2><ul><li>Numărul de telefon, ca să intri în cont și să primești mesajele (executarea contractului).</li><li>Memo-urile și alertele pe care le scrii tu: nume, date de expirare și orele de anunțare (executarea contractului).</li><li>Pozele pe care le adaugi. Le micșorăm pe dispozitivul tău, iar locația salvată de telefon în ele nu ajunge la noi. Le vezi numai tu.</li><li>Numele, telefonul sau emailul altor persoane pe care le adaugi ca să primească alertele tale. Trebuie să ai acordul lor, iar înainte de primul mesaj le cerem să confirme [temei legal și informarea lor]. Le poți șterge oricând.</li><li>Data la care ai acceptat termenii și data la care se termină perioada gratuită.</li><li>La cererea unui cod, o formă criptată a adresei IP, ca să oprim abuzurile. Se șterge după cel mult o zi și ceva (interes legitim).</li></ul>
 <h2>Cookie-uri</h2><p>Folosim numai două, strict necesare: unul cât scrii codul și unul care te ține conectat, cel mult 90 de zile. Nu folosim publicitate, statistici sau alte servicii de urmărire.</p>
 <h2>Cui le dăm</h2><p>Furnizorului de găzduire [nume] și furnizorului de SMS [nume], numai pentru funcționarea serviciului.</p>
 <h2>Cât timp</h2><p>Cât ai cont. Când îl ștergi, datele dispar din aplicație imediat, iar din copiile de siguranță în cel mult [30] de zile.</p>

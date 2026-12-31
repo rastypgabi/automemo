@@ -24,8 +24,9 @@ Culori: portocaliu #F26541, negru #1A1A1A, gri; font Lato. SMS-urile se scriu f�
 - Intrare: telefon românesc → cod din 6 cifre → contul existent, sau acceptarea termenilor și cont nou. Fără parolă.
 - **`SMS_MODE=test` arată codul pe pagină**, deci oricine poate intra în orice cont: numai cu parola din nginx. Fără mod de test și fără furnizor nu se poate intra.
 - Memo-uri și alerte: `src/memos.js` (reguli și interogări, mereu cu id-ul contului). Alertă fără dată = sugestie inactivă. Zilele se numără după ora României.
+- Cine primește: `src/contacts.js`; 5 telefoane pe lângă al contului și 6 emailuri, alese la fiecare alertă (`alert_contacts`, `alerts.to_owner` = numărul contului). O alertă nu rămâne fără nimeni.
 - Poze: `src/photos.js`, `public/poze.js` (singurul script). Browserul le micșorează la JPEG de cel mult 800 KB plus una mică, pentru că nginx refuză peste 1 MB; se păstrează în baza de date, 8 pe memo și 400 pe cont.
-- **Încă nefăcute:** trimiterea mesajelor, alegerea telefoanelor și emailurilor pe alertă, plata.
+- **Încă nefăcute:** trimiterea mesajelor, confirmarea de către persoanele adăugate (obligatorie înainte de primul mesaj către ele), plata.
 - În afară de adăugarea pozelor, paginile merg fără JavaScript. Fără stiluri inline (CSP le blochează).
 - Teste: `TEST_DATABASE_URL=postgres://... npm test`. Șterg schema `public` a acelei baze.
 - Aplicația și intrarea în cont au un singur aspect, de telefon. Pe ecrane de la 700px apar într-un telefon desenat (numai CSS, la finalul `stil.css`); prima pagină și textele legale rămân pe tot ecranul.

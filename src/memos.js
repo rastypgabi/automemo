@@ -26,8 +26,11 @@ export function readMemo(body, kind) {
   return { name, dates, error };
 }
 
-export function readAlert(body) {
+// Contacts are the account's own; without any, the message goes to the account's number.
+export function readAlert(body, contacts = []) {
+  const picked = new Set(body.getAll('cui'));
   const a = {
+    to_owner: !contacts.length || picked.has('eu'), contact_ids: contacts.map((c) => c.id).filter((id) => picked.has(id)),
     name: cleanName(body.get('nume')), due: body.get('data') ?? '', days_before: Number(body.get('zile')),
     first_time: body.get('ora1') ?? '', second_time: body.get('ora2') ?? '',
   };
@@ -36,14 +39,15 @@ export function readAlert(body) {
     ?? (a.due && !readDate(a.due) ? 'Data nu e bună. Verifică ziua, luna și anul.' : null)
     ?? (!DAYS.includes(a.days_before) ? 'Alege cu câte zile înainte te anunțăm.' : null)
     ?? (!time.test(a.first_time) || (a.second_time && !time.test(a.second_time)) ? 'Scrie orele ca 07:00.' : null)
-    ?? (a.second_time && a.second_time <= a.first_time ? 'A doua oră trebuie să fie după prima.' : null);
+    ?? (a.second_time && a.second_time <= a.first_time ? 'A doua oră trebuie să fie după prima.' : null)
+    ?? (!a.to_owner && !a.contact_ids.length ? 'Bifează cel puțin un telefon sau un email.' : null);
   return a;
 }
 
 const TODAY = `(now() AT TIME ZONE 'Europe/Bucharest')::date`;
 const ALERT = `a.id, a.memo_id, a.name, to_char(a.due_on, 'YYYY-MM-DD') AS due, a.due_on - ${TODAY} AS days_left, a.days_before,
   to_char(a.first_time, 'HH24:MI') AS first_time, coalesce(to_char(a.second_time, 'HH24:MI'), '') AS second_time,
-  m.name AS memo_name, m.kind`;
+  a.to_owner, ARRAY(SELECT contact_id::text FROM alert_contacts WHERE alert_id = a.id) AS contact_ids, m.name AS memo_name, m.kind`;
 
 // Every query carries the user's id, so nobody reaches another account's memos by changing the address.
 export function createMemos(pool) {
@@ -89,13 +93,16 @@ export function createMemos(pool) {
 
     getAlert: (userId, id) => one(`SELECT ${ALERT} FROM alerts a JOIN memos m ON m.id = a.memo_id WHERE a.id = $1 AND m.user_id = $2`, [id, userId]),
     addAlert: (userId, memoId, a) => pool.query(
-      `INSERT INTO alerts (memo_id, name, due_on, days_before, first_time, second_time)
-       SELECT id, $3, $4, $5, $6, $7 FROM memos WHERE id = $1 AND user_id = $2`,
-      [memoId, userId, a.name, a.due || null, a.days_before, a.first_time, a.second_time || null]),
+      `WITH a AS (INSERT INTO alerts (memo_id, name, due_on, days_before, first_time, second_time, to_owner)
+                  SELECT id, $3, $4, $5, $6, $7, $8 FROM memos WHERE id = $1 AND user_id = $2 RETURNING id)
+       INSERT INTO alert_contacts SELECT a.id, c.id FROM a, contacts c WHERE c.user_id = $2 AND c.id = ANY($9::bigint[])`,
+      [memoId, userId, a.name, a.due || null, a.days_before, a.first_time, a.second_time || null, a.to_owner, a.contact_ids]),
     saveAlert: (userId, id, a) => pool.query(
-      `UPDATE alerts SET name = $3, due_on = $4, days_before = $5, first_time = $6, second_time = $7
-        WHERE id = $1 AND memo_id IN (SELECT id FROM memos WHERE user_id = $2)`,
-      [id, userId, a.name, a.due || null, a.days_before, a.first_time, a.second_time || null]),
+      `WITH a AS (UPDATE alerts SET name = $3, due_on = $4, days_before = $5, first_time = $6, second_time = $7, to_owner = $8
+                   WHERE id = $1 AND memo_id IN (SELECT id FROM memos WHERE user_id = $2) RETURNING id),
+            d AS (DELETE FROM alert_contacts WHERE alert_id IN (SELECT id FROM a) AND contact_id <> ALL ($9::bigint[]))
+       INSERT INTO alert_contacts SELECT a.id, c.id FROM a, contacts c WHERE c.user_id = $2 AND c.id = ANY($9::bigint[]) ON CONFLICT DO NOTHING`,
+      [id, userId, a.name, a.due || null, a.days_before, a.first_time, a.second_time || null, a.to_owner, a.contact_ids]),
     removeAlert: (userId, id) => pool.query(
       'DELETE FROM alerts WHERE id = $1 AND memo_id IN (SELECT id FROM memos WHERE user_id = $2)', [id, userId]),
   };

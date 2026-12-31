@@ -4,6 +4,7 @@ import { createAuth, SESSION_DAYS } from './auth.js';
 import { createSms } from './sms.js';
 import { normalizePhone } from './phone.js';
 import { createMemos, KINDS, readAlert, readMemo } from './memos.js';
+import { createContacts, MAX_CONTACTS, readContact } from './contacts.js';
 import { createPhotos, MAX_PER_ACCOUNT, MAX_PHOTOS, MAX_UPLOAD, readUpload } from './photos.js';
 import * as pages from './pages.js';
 
@@ -31,6 +32,7 @@ export function createApp({ pool, config }) {
   const auth = createAuth({ pool, secret: config.secret, sms });
   const memos = createMemos(pool);
   const photos = createPhotos(pool);
+  const contacts = createContacts(pool);
   // __Host- cookies need https; plain names are only for work on a local machine.
   const prefix = config.secure ? '__Host-' : '';
   const SESSION = `${prefix}automemo`;
@@ -132,15 +134,47 @@ export function createApp({ pool, config }) {
     if (!memoId) return lost(c.res);
     await c.show(pages.photo, { memo: await memos.get(c.user.id, memoId), id: c.id, error }, status);
   }
-  const emptyAlert = { name: '', due: '', days_before: 7, first_time: '07:00', second_time: '11:00' };
+  const emptyAlert = { name: '', due: '', days_before: 7, first_time: '07:00', second_time: '11:00', to_owner: true, contact_ids: [] };
+  const accountPage = async (c, data = {}, status = 200) => c.show(pages.account, { contacts: await contacts.list(c.user.id), ...data }, status);
+  // Opened from an alert, the contact page goes back to that alert.
+  const fromAlert = (c) => (/^\d{1,18}$/.test(c.query.get('alerta') ?? '') ? c.query.get('alerta') : null);
+  const contactKind = (query) => (query.get('tip') === 'email' ? 'email' : 'telefon');
+  const contactError = { full: (kind) => `Poți adăuga cel mult ${MAX_CONTACTS[kind]} ${kind === 'email' ? 'adrese de email' : 'telefoane, pe lângă al tău'}.`, taken: () => 'E deja în listă.' };
   const member = {
     'GET /memo': async (c) => c.show(pages.memoList, { memos: await memos.list(c.user.id) }),
     'GET /alerte': async (c) => c.show(pages.alertList, { alerts: await memos.alerts(c.user.id) }),
-    'GET /cont': async (c) => c.show(pages.account, {}),
+    'GET /cont': (c) => accountPage(c),
     'POST /cont/sterge': async (c) => {
-      if (!confirmed(c.body)) return c.show(pages.account, { error: ERRORS.confirm }, 422);
+      if (!confirmed(c.body)) return accountPage(c, { error: ERRORS.confirm }, 422);
       await auth.deleteAccount(c.user);
       go(c.res, '/', [cookie(SESSION, '', 0)]);
+    },
+    'GET /contact/nou': async (c) => c.show(pages.contact, { contact: { kind: contactKind(c.query) }, alertId: fromAlert(c) }),
+    'POST /contact/nou': async (c) => {
+      const contact = readContact(c.body, contactKind(c.query), c.user.phone);
+      const out = contact.error ? null : await contacts.add(c.user.id, contact);
+      const alertId = fromAlert(c);
+      if (out !== 'ok') return c.show(pages.contact, { contact, alertId, error: contact.error ?? contactError[out](contact.kind) }, 422);
+      go(c.res, alertId ? `/alerta/${alertId}` : '/cont');
+    },
+    'GET /contact/:id': async (c) => {
+      const contact = await contacts.get(c.user.id, c.id);
+      return contact ? c.show(pages.contact, { contact }) : lost(c.res);
+    },
+    'POST /contact/:id': async (c) => {
+      const old = await contacts.get(c.user.id, c.id);
+      if (!old) return lost(c.res);
+      const contact = { id: old.id, ...readContact(c.body, old.kind, c.user.phone) };
+      const out = contact.error ? null : await contacts.change(c.user.id, c.id, contact);
+      if (out !== 'ok') return c.show(pages.contact, { contact, error: contact.error ?? contactError[out](old.kind) }, 422);
+      go(c.res, '/cont');
+    },
+    'POST /contact/:id/sterge': async (c) => {
+      const contact = await contacts.get(c.user.id, c.id);
+      if (!contact) return lost(c.res);
+      if (!confirmed(c.body)) return c.show(pages.contact, { contact, deleteError: ERRORS.confirm }, 422);
+      await contacts.remove(c.user.id, c.id);
+      go(c.res, '/cont');
     },
     'GET /memo/nou': async (c) => c.show(pages.newMemo, { kind: kindOf(c.query) }),
     'POST /memo/nou': async (c) => {
@@ -199,38 +233,40 @@ export function createApp({ pool, config }) {
     },
     'GET /memo/:id/alerta': async (c) => {
       const memo = await memos.get(c.user.id, c.id);
-      return memo ? c.show(pages.alert, { memo, alert: emptyAlert }) : lost(c.res);
+      return memo ? c.show(pages.alert, { memo, alert: emptyAlert, contacts: await contacts.list(c.user.id) }) : lost(c.res);
     },
     'POST /memo/:id/alerta': async (c) => {
       const memo = await memos.get(c.user.id, c.id);
       if (!memo) return lost(c.res);
-      const alert = readAlert(c.body);
-      if (alert.error) return c.show(pages.alert, { memo, alert, error: alert.error }, 422);
+      const people = await contacts.list(c.user.id);
+      const alert = readAlert(c.body, people);
+      if (alert.error) return c.show(pages.alert, { memo, alert, contacts: people, error: alert.error }, 422);
       await memos.addAlert(c.user.id, c.id, alert);
       go(c.res, `/memo/${c.id}`);
     },
     'GET /alerta/:id': async (c) => {
       const alert = await memos.getAlert(c.user.id, c.id);
-      return alert ? c.show(pages.alert, { alert, memo: { id: alert.memo_id, name: alert.memo_name } }) : lost(c.res);
+      return alert ? c.show(pages.alert, { alert, contacts: await contacts.list(c.user.id), memo: { id: alert.memo_id, name: alert.memo_name } }) : lost(c.res);
     },
     'POST /alerta/:id': async (c) => {
       const old = await memos.getAlert(c.user.id, c.id);
       if (!old) return lost(c.res);
-      const alert = readAlert(c.body);
-      if (alert.error) return c.show(pages.alert, { memo: { id: old.memo_id, name: old.memo_name }, alert: { ...old, ...alert }, error: alert.error }, 422);
+      const people = await contacts.list(c.user.id);
+      const alert = readAlert(c.body, people);
+      if (alert.error) return c.show(pages.alert, { contacts: people, memo: { id: old.memo_id, name: old.memo_name }, alert: { ...old, ...alert }, error: alert.error }, 422);
       await memos.saveAlert(c.user.id, c.id, alert);
       go(c.res, `/memo/${old.memo_id}`);
     },
     'POST /alerta/:id/sterge': async (c) => {
       const old = await memos.getAlert(c.user.id, c.id);
       if (!old) return lost(c.res);
-      if (!confirmed(c.body)) return c.show(pages.alert, { alert: old, memo: { id: old.memo_id, name: old.memo_name }, deleteError: ERRORS.confirm }, 422);
+      if (!confirmed(c.body)) return c.show(pages.alert, { alert: old, contacts: await contacts.list(c.user.id), memo: { id: old.memo_id, name: old.memo_name }, deleteError: ERRORS.confirm }, 422);
       await memos.removeAlert(c.user.id, c.id);
       go(c.res, `/memo/${old.memo_id}`);
     },
   };
-  // Without a subscription a member still sees everything, and can leave.
-  const alwaysOpen = new Set(['GET /memo', 'GET /alerte', 'GET /cont', 'POST /cont/sterge', 'GET /memo/:id', 'GET /alerta/:id', 'GET /poza/:id', 'GET /poza/:id/mica', 'GET /poza/:id/vezi']);
+  // Without a subscription a member still sees everything, can remove other people's data, and can leave.
+  const alwaysOpen = new Set(['GET /memo', 'GET /alerte', 'GET /cont', 'POST /cont/sterge', 'GET /contact/:id', 'POST /contact/:id/sterge', 'GET /memo/:id', 'GET /alerta/:id', 'GET /poza/:id', 'GET /poza/:id/mica', 'GET /poza/:id/vezi']);
 
   async function serveFile(path, res) {
     const type = TYPES[extname(path)];
@@ -255,7 +291,7 @@ export function createApp({ pool, config }) {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         return res.end('ok');
       }
-      const id = /^\/(?:memo|alerta|poza)\/(\d{1,18})(?=\/|$)/.exec(path)?.[1];
+      const id = /^\/(?:memo|alerta|poza|contact)\/(\d{1,18})(?=\/|$)/.exec(path)?.[1];
       const key = `${method} ${id ? path.replace(id, ':id') : path}`;
       const route = Object.hasOwn(routes, key) ? routes[key] : null;
       if (!route && !Object.hasOwn(member, key)) {

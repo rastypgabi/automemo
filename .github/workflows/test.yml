@@ -28,3 +28,14 @@ jobs:
           test "$(curl -s http://127.0.0.1:3100/healthz)" = ok
           curl -s http://127.0.0.1:3100/intrare | grep -q 'Trimite codul'
           cd srv && docker compose exec -T db pg_dump -U automemo -Fc automemo | head -c 5 | grep -q PGDMP
+      # The next version, as the server gets it: files changed by git under the script's strict umask.
+      - name: Update as on the server
+        run: |
+          git checkout -q main
+          echo '// next version' | tee -a src/server.js > src/next.js
+          echo '/* next version */' >> public/stil.css
+          git add -A src public && git -c user.name=ci -c user.email=ci@localhost commit -qm next
+          AUTOMEMO_ROOT=$PWD/srv srv/deploy.sh || { cd srv; TAG=$(git -C repo rev-parse FETCH_HEAD) docker compose run --rm --no-deps app 2>&1 | tail -15; exit 1; }
+          test "$(cat srv/.deployed)" = "$(git rev-parse main)"
+          test "$(curl -s http://127.0.0.1:3100/healthz)" = ok
+          curl -s http://127.0.0.1:3100/stil.css | grep -q 'next version'

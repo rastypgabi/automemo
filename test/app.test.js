@@ -287,6 +287,7 @@ test('photos: added, shown, reordered, deleted', async () => {
   assert.equal(file.headers.get('content-type'), 'image/jpeg');
   assert.ok(Buffer.from(await file.arrayBuffer()).equals(jpeg(4, 700_000)));
   assert.match((await b.get('/memo')).html, new RegExp(`/poza/${first}/mica`));
+  assert.match((await b.get(`/poza/${second}/vezi`)).html, new RegExp(`href="/poza/${second}" download="[A-Za-z0-9-]+-2\\.jpg"`));
   assert.equal((await b.post(`/poza/${second}/prima`, { x: '1' })).to, memo);
   assert.deepEqual(photosOn(await b.get(memo)), [second, first]);
   assert.equal((await b.post(`/poza/${second}/sterge`, { x: '1' })).status, 422);

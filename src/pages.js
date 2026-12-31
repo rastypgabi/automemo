@@ -61,7 +61,7 @@ const picture = (kind, cls = '') => `<img class="poza ${kind} ${cls}" src="/${ki
 const app = (title, on, { counts }, body, { back, action = '', cls = '' } = {}) => {
   const here = (key) => (on === key ? ' aria-current="page"' : '');
   return doc(title, `<div class="app in-${on} ${cls}"><nav aria-label="Navigare"><a class="fila memo" href="/memo"${here('memo')}>Memo <b>${counts.memos}</b></a><a class="fila plus" href="/memo/nou" aria-label="Adaugă memo">${icon('plus')}</a><a class="fila alerte" href="/alerte"${here('alerte')}><b>${counts.alerts}</b> Alerte</a></nav>
-<main><header class="banda">${back ? `<a class="inapoi" href="${back[0]}">${icon('inapoi')}${esc(back[1])}</a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}${back ? '' : `<a class="rotund" href="/cont" aria-label="Contul meu"${here('cont')}>${icon('cont')}</a>`}</div></header>${body}</main></div>`, 'fond');
+<main><header class="banda">${back ? `<a class="inapoi" href="${back[0]}">${icon('inapoi')}<span>${esc(back[1])}</span></a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}${back ? '' : `<a class="rotund" href="/cont" aria-label="Contul meu"${here('cont')}>${icon('cont')}</a>`}</div></header>${body}</main></div>`, 'fond');
 };
 
 const remove = (action, title, text, error) => `<details class="sterge"${error ? ' open' : ''}><summary>${icon('sterge')}${title}</summary><form method="post" action="${action}"><p>${text}</p>
@@ -94,9 +94,12 @@ export const photo = (v) => {
   const to = (p, cls, name, label) => (p ? `<a class="sageata ${cls}" href="/poza/${p}/vezi" aria-label="${label}" title="${label}">${icon(name)}</a>` : '');
   const star = i > 0 ? `<form method="post" action="/poza/${v.id}/prima"><button class="rotund" aria-label="Fă-o poza principală" title="Fă-o poza principală">${icon('principala')}</button></form>`
     : `<span class="rotund aleasa" role="img" aria-label="Poza principală" title="Poza principală">${icon('principala')}</span>`;
+  const file = `${plain(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'poza'}-${i + 1}.jpg`;
   return app(`Poza ${i + 1} din ${photos.length}`, 'memo', v, `<div class="vezi"><a href="/poza/${v.id}"><img class="intreaga" src="/poza/${v.id}" alt="Poza ${i + 1} pentru ${esc(name)}"></a>${to(photos[i - 1], 'stanga', 'inapoi', 'Poza dinainte')}${to(photos[i + 1], 'dreapta', 'inainte', 'Poza următoare')}</div>
+<p id="stare" role="status"></p><script src="/poza.js" defer></script>
 <div class="intrebare" id="sterge"${v.error ? '' : ' popover'}><form method="post" action="/poza/${v.id}/sterge"><h2>Ștergi poza?</h2>${err(v.error)}<input type="hidden" name="sigur" value="da"><div class="doua"><button type="button" class="buton" popovertarget="sterge" popovertargetaction="hide">Nu</button><button class="buton rosu">Șterge</button></div></form></div>`,
-  { back: [`/memo/${id}`, name], action: `${star}<button type="button" class="rotund" popovertarget="sterge" aria-label="Șterge poza" title="Șterge poza">${icon('sterge')}</button>` });
+  { back: [`/memo/${id}`, name], cls: 'poza-sus', action: `${star}<button type="button" class="rotund" id="trimite" data-poza="/poza/${v.id}" data-nume="${file}" aria-label="Trimite poza" title="Trimite poza" hidden>${icon('trimite')}</button><a class="rotund" href="/poza/${v.id}" download="${file}" aria-label="Descarcă poza" title="Descarcă poza">${icon('descarca')}</a>
+<button type="button" class="rotund" popovertarget="sterge" aria-label="Șterge poza" title="Șterge poza">${icon('sterge')}</button>` });
 };
 
 const memoAlert = (a) => {

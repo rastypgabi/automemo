@@ -8,6 +8,8 @@ export const ICONS = {
   sterge: ['Șterge', '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'],
   poza: ['Poză', '<path d="M4 8h3.500L9 5h6l1.500 3H20v11H4z"/><circle cx="12" cy="13" r="3.200"/>'],
   principala: ['Poza principală', '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>'],
+  trimite: ['Trimite', '<path d="M12 15V3.500M7.500 8L12 3.500 16.500 8M7 11.500H5V21h14v-9.500h-2"/>'],
+  descarca: ['Descarcă', '<path d="M12 3.500V15M7.500 10.500L12 15l4.500-4.500M4.500 20.500h15"/>'],
   telefon: ['Telefon', '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.500h2"/>'],
   email: ['Email', '<rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="M4 7.500l8 6 8-6"/>'],
   alerta: ['Alertă', '<path d="M5.500 16.500c1.800-1.500 2-3.500 2-6a4.500 4.500 0 0 1 9 0c0 2.500.2 4.500 2 6zM10 20h4"/>'],

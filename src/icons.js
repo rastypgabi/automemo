@@ -5,6 +5,8 @@ export const ICONS = {
   inainte: ['Înainte', '<path d="M9 5l7 7-7 7"/>'],
   cont: ['Contul meu', '<circle cx="12" cy="8" r="4.2"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>'],
   modifica: ['Modifică', '<path d="M4 20l1-4.500L16 4.500 19.500 8l-11 11zM13.500 7l3.500 3.500"/>'],
+  da: ['Da', '<path d="M4.500 12.500l5 5L19.500 7"/>'],
+  nu: ['Nu', '<path d="M6 6l12 12M18 6L6 18"/>'],
   sterge: ['Șterge', '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'],
   poza: ['Poză', '<path d="M4 8h3.500L9 5h6l1.500 3H20v11H4z"/><circle cx="12" cy="13" r="3.200"/>'],
   principala: ['Poza principală', '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>'],

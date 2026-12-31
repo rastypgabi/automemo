@@ -6,6 +6,7 @@ import { normalizePhone } from './phone.js';
 import { createMemos, KINDS, readAlert, readMemo } from './memos.js';
 import { createContacts, MAX_CONTACTS, readContact } from './contacts.js';
 import { createPhotos, MAX_PER_ACCOUNT, MAX_PHOTOS, MAX_UPLOAD, readUpload } from './photos.js';
+import { GUIDE_CSS, styleGuide } from './style-guide.js';
 import * as pages from './pages.js';
 
 const PUBLIC = new URL('../public/', import.meta.url);
@@ -69,6 +70,12 @@ export function createApp({ pool, config }) {
     'GET /': async ({ res, user }) => send(res, 200, pages.home({ user })),
     'GET /termeni': async ({ res }) => send(res, 200, pages.terms()),
     'GET /confidentialitate': async ({ res }) => send(res, 200, pages.privacy()),
+
+    // The style guide, only while the site is being built.
+    ...(config.smsMode === 'test' && {
+      'GET /stil': async ({ res }) => send(res, 200, pages.doc('Tiparul AutoMemo', `<link rel="stylesheet" href="/stil-valori">${styleGuide()}`)),
+      'GET /stil-valori': async ({ res }) => { res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(GUIDE_CSS); },
+    }),
 
     'GET /intrare': async ({ res, user }) => (user ? go(res, '/memo') : send(res, 200, pages.phone({}))),
     'POST /intrare': async ({ req, res, body }) => {

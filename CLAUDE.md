@@ -29,5 +29,6 @@ Culori: portocaliu #F26541, negru #1A1A1A, gri; font Lato. SMS-urile se scriu f�
 - **Încă nefăcute:** trimiterea mesajelor, confirmarea de către persoanele adăugate (obligatorie înainte de primul mesaj către ele), plata.
 - În afară de adăugarea pozelor, paginile merg fără JavaScript. Fără stiluri inline (CSP le blochează).
 - Teste: `TEST_DATABASE_URL=postgres://... npm test`. Șterg schema `public` a acelei baze.
+- **Tiparul:** culorile, mărimile de scris și colțurile se scriu numai în `public/tipar.css`, iconurile numai în `src/icons.js`; `/stil` le arată (numai în modul de test). Orice ecran nou le folosește pe acestea; un test refuză valori scrise direct în `stil.css`.
 - Bara de jos (Rasty): Memo și câte sunt, plus la mijloc (memo nou), Alerte și câte sunt. Contul e la omulețul din dreapta sus. Rasty nu vrea plăcuțe de înmatriculare desenate.
 - Aplicația și intrarea în cont au un singur aspect, de telefon. Pe ecrane de la 700px apar într-un telefon desenat (numai CSS, la finalul `stil.css`); prima pagină și textele legale rămân pe tot ecranul.

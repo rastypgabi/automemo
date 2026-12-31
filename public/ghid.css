@@ -5,3 +5,4 @@
 .desene,.sirul{display:flex;flex-wrap:wrap;gap:14px}.desene div{display:flex;flex-direction:column;align-items:center;gap:6px}.colt{flex:1 1 240px;padding:22px;background:var(--gri-deschis)}.colt strong{display:block}
 .campuri{max-width:400px;display:flex;flex-direction:column;gap:12px}
 .culori .c-alb{border:1px solid var(--linie)}
+.termene{padding:16px;border-radius:var(--colt-mare)}

@@ -74,7 +74,7 @@ const bell = (cls, n, one, many) => `<span class="clopot ${cls}">${icon('alerta'
 export const memoList = (v) => app('Memo', 'memo', v, v.memos.length ? `<div class="lista">${v.memos.map((m) => `<a class="rand" href="/memo/${m.id}"><span><strong>${esc(m.name)}</strong>
 <span class="clopote">${bell('expirat', m.expired, 'alertă expirată', 'alerte expirate')}${bell('activ', m.active, 'alertă activă', 'alerte active')}</span></span>${m.photo ? `<img class="poza" src="/poza/${m.photo}/mica" alt="" loading="lazy">` : picture(m.kind)}</a>`).join('')}</div>`
   : `<section class="gol"><h2>Adaugă primul memo</h2><p>O mașină, un set de acte sau orice altceva cu termen. Pui datele o singură dată și le vezi aici, în ordinea în care expiră.</p><a class="buton" href="/memo/nou">Adaugă memo</a></section>`,
-{ cls: 'noapte' });
+{ cls: 'plin' });
 
 export const newMemo = (v) => {
   const k = KINDS[v.kind];
@@ -150,12 +150,14 @@ ${date ? `<section class="mesaj"><span>Așa va arăta mesajul</span><p>${esc(pla
 ${a.id ? remove(`/alerta/${a.id}/sterge`, 'Șterge alerta', 'Alerta dispare din acest memo. Nu se poate anula.', v.deleteError) : ''}`, { back: [`/memo/${m.id}`, m.name] });
 };
 
+const MONTH_NAMES = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
 export const alertList = (v) => {
-  const groups = [['Expirate', (a) => a.days_left < 0], ['În următoarele 30 de zile', (a) => a.days_left >= 0 && a.days_left <= 30], ['Mai târziu', (a) => a.days_left > 30]];
-  return app('Alerte', 'alerte', v, v.alerts.length ? groups.map(([title, test]) => {
+  const row = (a) => `<a class="termen${a.days_left < 0 ? ' expirat' : ''}" href="/alerta/${a.id}"><span class="zi">${a.due.slice(8)}</span><span class="ce"><strong>${esc(a.name)}</strong>${esc(a.memo_name)}</span><b>${left(a.days_left).replace('expirat ', '')}</b></a>`;
+  const byMonth = (list) => [...new Set(list.map((a) => a.due.slice(0, 7)))].map((m) => `<h3>${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}</h3>${list.filter((a) => a.due.startsWith(m)).map(row).join('')}`).join('');
+  return app('Alerte', 'alerte', v, v.alerts.length ? [['Alerte expirate', (a) => a.days_left < 0], ['Alerte active', (a) => a.days_left >= 0]].map(([title, test]) => {
     const list = v.alerts.filter(test);
-    return list.length ? `<section class="grup"><h2>${title}</h2>${list.map((a) => `<a class="termen ${urgency(a.days_left)}" href="/alerta/${a.id}"><span class="zi"><strong>${day(a.due)}</strong>${month(a.due)}<small>${a.due.slice(0, 4)}</small></span><span class="ce"><strong>${esc(a.name)}</strong>${esc(a.memo_name)}</span><b>${left(a.days_left).replace('expirat ', '')}</b></a>`).join('')}</section>` : '';
-  }).join('') : `<section class="gol"><h2>Nicio alertă încă</h2><p>Alertele apar aici după ce pui o dată de expirare la un memo.</p><a class="buton" href="${v.counts.memos ? '/memo' : '/memo/nou'}">${v.counts.memos ? 'Vezi memo-urile' : 'Adaugă memo'}</a></section>`);
+    return list.length ? `<section class="grup"><h2>${title}</h2>${byMonth(list)}</section>` : '';
+  }).join('') : `<section class="gol"><h2>Nicio alertă încă</h2><p>Alertele apar aici după ce pui o dată de expirare la un memo.</p><a class="buton" href="${v.counts.memos ? '/memo' : '/memo/nou'}">${v.counts.memos ? 'Vezi memo-urile' : 'Adaugă memo'}</a></section>`, { cls: 'plin' });
 };
 
 export const expired = (v) => app('Perioada gratuită s-a încheiat', 'cont', v, '<section class="gol"><p>Memo-urile și alertele tale sunt păstrate și le poți vedea, dar nu le mai poți adăuga sau modifica fără abonament.</p><a class="buton" href="/memo">Vezi memo-urile</a></section>');

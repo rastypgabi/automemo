@@ -221,7 +221,7 @@ test('an alert is added, changed and deleted', async () => {
   const saved = (await b.get(path)).html;
   assert.match(saved, /Revizie anuală/);
   assert.match(saved, /value="30" checked/);
-  assert.match(saved, /name="ora2" value="12:30"/);
+  assert.match(saved, /name="ora2"[^>]*value="12:30"/);
   for (const bad of [{ nume: '' }, { data: '2027-02-30' }, { zile: '5' }, { ora1: '25:00' }, { ora2: '07:00' }, { nume: 'x'.repeat(61) }]) {
     assert.equal((await b.post(path, { ...goodAlert, ...bad })).status, 422, JSON.stringify(bad));
   }

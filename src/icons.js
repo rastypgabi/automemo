@@ -12,6 +12,8 @@ export const ICONS = {
   principala: ['Poza principală', '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>'],
   trimite: ['Trimite', '<path d="M17.500 5.500L6 12l11.500 6.500"/><g fill="currentColor"><circle cx="17.800" cy="5.300" r="2.600"/><circle cx="5.800" cy="12" r="2.600"/><circle cx="17.800" cy="18.700" r="2.600"/></g>'],
   descarca: ['Descarcă', '<path d="M12 3.500V15M7.500 10.500L12 15l4.500-4.500M4.500 20.500h15"/>'],
+  data: ['Data', '<rect x="4" y="5.500" width="16" height="15" rx="2"/><path d="M4 10.500h16M8.500 3v4M15.500 3v4"/>'],
+  ora: ['Ora', '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.200 2"/>'],
   telefon: ['Telefon', '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.500h2"/>'],
   email: ['Email', '<rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="M4 7.500l8 6 8-6"/>'],
   alerta: ['Alertă', '<path d="M5.500 16.500c1.800-1.500 2-3.500 2-6a4.500 4.500 0 0 1 9 0c0 2.500.2 4.500 2 6zM10 20h4"/>'],

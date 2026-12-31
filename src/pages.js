@@ -68,6 +68,8 @@ const app = (title, on, { counts }, body, { back, action = '', cls = '' } = {}) 
 const bin = (label) => `<button type="button" class="rotund" popovertarget="sterge" aria-label="${label}" title="${label}">${icon('sterge')}</button>`;
 const askDelete = (action, label, error, text = '') => `<div class="intrebare" id="sterge" role="dialog" aria-label="${label}?"${error ? '' : ' popover'}><form method="post" action="${action}">${icon('sterge')}${text && `<p>${text}</p>`}${err(error)}<input type="hidden" name="sigur" value="da"><div class="doua"><button type="button" class="buton negru" popovertarget="sterge" popovertargetaction="hide" aria-label="Nu" title="Nu">${icon('nu')}</button><button class="buton rosu" aria-label="Da, ${label.toLowerCase()}" title="Da, ${label.toLowerCase()}">${icon('da')}</button></div></form></div>`;
 const addPerson = (kind, query = '') => `<a class="buton mic" href="/contact/nou?tip=${kind}${query}" aria-label="Adaugă ${kind}" title="Adaugă ${kind}">${icon(kind)}${icon('plus')}</a>`;
+const save = (label) => `<button class="buton" aria-label="${label}" title="${label}">${icon('da')}</button>`;
+const line = (name, inner, cls = '') => `<div class="camp ${cls}">${icon(name)}${inner}</div>`;
 const dateField = (name, value, label, cls = '') => `<label class="${cls}">${esc(label)}<input type="date" name="${name}" min="2000-01-01" max="2099-12-31" value="${esc(value)}"></label>`;
 
 const bell = (cls, n, one, many) => `<span class="clopot ${cls}">${icon('alerta')}<b>${n}</b><span class="ascuns"> ${n === 1 ? one : many}</span></span>`;
@@ -79,9 +81,9 @@ export const memoList = (v) => app('Memo', 'memo', v, v.memos.length ? `<div cla
 export const newMemo = (v) => {
   const k = KINDS[v.kind];
   return app('Memo nou', 'memo', v, `<div class="tipuri">${Object.entries(KINDS).map(([key, x]) => `<a href="/memo/nou?tip=${key}"${key === v.kind ? ' aria-current="true"' : ''}>${picture(key)}${x.label}</a>`).join('')}</div>
-<form method="post" action="/memo/nou?tip=${v.kind}"><label>${k.field}<input name="nume" maxlength="60" placeholder="${k.example}" value="${esc(v.name)}" required autocomplete="off"></label>
-${k.suggested.length ? `<fieldset><legend>Când expiră?</legend><p class="gri">Completezi doar ce știi acum. Restul rămân inactive până pui data.</p>${k.suggested.map((n, i) => dateField(`data${i}`, v.dates?.[i] ?? '', n, 'linie')).join('')}</fieldset>` : '<p class="gri">Alertele le adaugi după ce salvezi.</p>'}
-${err(v.error)}<button class="buton">Salvează memo</button></form>`, { back: ['/memo', 'Memo'] });
+<form method="post" action="/memo/nou?tip=${v.kind}"><input name="nume" maxlength="60" aria-label="${k.field}" placeholder="${k.field}" value="${esc(v.name)}" required autocomplete="off">
+${k.suggested.length ? `<fieldset><legend class="ascuns">Când expiră?</legend>${k.suggested.map((n, i) => dateField(`data${i}`, v.dates?.[i] ?? '', n, 'linie')).join('')}</fieldset>` : ''}
+${err(v.error)}${save('Salvează memo')}</form>`, { back: ['/memo', 'Memo'] });
 };
 
 const arrow = (cls, name, label) => `<button type="button" class="sageata ${cls}" aria-label="${label}" title="${label}" hidden>${icon(name)}</button>`;
@@ -114,8 +116,8 @@ export const memo = (v) => app(v.memo.name, 'memo', v, `${gallery(v.memo)}
 <a class="buton portocaliu" href="/memo/${v.memo.id}/alerta" aria-label="Creează o alertă" title="Creează o alertă">${icon('alerta')}${icon('plus')}</a>`,
 { back: ['/memo', 'Memo'], action: `<a class="rotund" href="/memo/${v.memo.id}/modifica" aria-label="Modifică" title="Modifică">${icon('modifica')}</a>` });
 
-export const editMemo = (v) => app('Modifică memo', 'memo', v, `<form method="post" action="/memo/${v.memo.id}/modifica"><label>${KINDS[v.memo.kind].field}<input name="nume" maxlength="60" value="${esc(v.name)}" required autocomplete="off"></label>
-${err(v.error)}<button class="buton">Salvează</button></form>${askDelete(`/memo/${v.memo.id}/sterge`, 'Șterge memo-ul', v.deleteError)}`,
+export const editMemo = (v) => app('Modifică memo', 'memo', v, `<form method="post" action="/memo/${v.memo.id}/modifica"><input name="nume" maxlength="60" aria-label="${KINDS[v.memo.kind].field}" placeholder="${KINDS[v.memo.kind].field}" value="${esc(v.name)}" required autocomplete="off">
+${err(v.error)}${save('Salvează')}</form>${askDelete(`/memo/${v.memo.id}/sterge`, 'Șterge memo-ul', v.deleteError)}`,
 { back: [`/memo/${v.memo.id}`, v.memo.name], action: bin('Șterge memo-ul') });
 
 const where = (c) => (c.kind === 'telefon' ? showPhone(c.address) : c.address);
@@ -123,10 +125,10 @@ const NOT_YET = '<p class="gri">Deocamdată doar păstrăm alegerile. Nu trimite
 const people = ({ user, contacts, alert: a }) => {
   const box = (value, on, name, at) => `<label class="om"><input type="checkbox" name="cui" value="${value}"${on ? ' checked' : ''}><span><strong>${esc(name)}</strong>${esc(at)}</span></label>`;
   const own = showPhone(user.phone);
-  return `<fieldset><legend>Cine primește mesajul?</legend>${contacts.length
+  return `<fieldset><legend class="ascuns">Cine primește mesajul?</legend>${contacts.length
     ? box('eu', a.to_owner, 'Eu', own) + contacts.map((c) => box(c.id, a.contact_ids.includes(c.id), c.name, where(c))).join('')
     : `<div class="om"><span><strong>Eu</strong>${own}</span></div>`}
-${a.id ? `<div class="doua">${addPerson('telefon', `&amp;alerta=${a.id}`)}${addPerson('email', `&amp;alerta=${a.id}`)}</div>` : ''}${NOT_YET}</fieldset>`;
+${a.id ? `<div class="doua">${addPerson('telefon', `&amp;alerta=${a.id}`)}${addPerson('email', `&amp;alerta=${a.id}`)}</div>` : ''}</fieldset>`;
 };
 
 export const contact = (v) => {
@@ -140,7 +142,7 @@ export const contact = (v) => {
 <label>${phoneKind ? 'Număr de telefon' : 'Adresă de email'}<input name="adresa" ${phoneKind ? 'type="tel" inputmode="tel" placeholder="0712 345 678"' : 'type="email" maxlength="254" placeholder="ana@exemplu.ro"'} value="${esc(value)}" required autocomplete="off"></label>
 ${c.id ? '' : `<label class="bifa"><input type="checkbox" name="toate" value="da"${c.all ? ' checked' : ''}><span>Pune-l la toate alertele pe care le am acum</span></label>`}
 <p class="gri">Adaugă numai oameni care sunt de acord. Înainte de primul mesaj, fiecare va trebui să confirme.</p>
-${err(v.error)}<button class="buton">Salvează</button></form>
+${err(v.error)}${save('Salvează')}</form>
 ${c.id ? askDelete(`/contact/${c.id}/sterge`, gone, v.deleteError, 'Alertele rămase fără nimeni vin la numărul tău.') : ''}`,
   { action: c.id ? bin(gone) : '', back: alertId ? [`/alerta/${alertId}`, 'Alertă'] : ['/cont', 'Contul meu'] });
 };
@@ -148,14 +150,15 @@ ${c.id ? askDelete(`/contact/${c.id}/sterge`, gone, v.deleteError, 'Alertele ră
 export const alert = (v) => {
   const { alert: a, memo: m } = v;
   const date = a.due && !v.error ? a.due.split('-').reverse().join('.') : null;
-  return app(a.id ? 'Alertă' : 'Alertă nouă', 'alerte', v, `${a.days_left < 0 ? '<p class="test"><strong>Termenul a trecut.</strong> Dacă ai reînnoit, pune mai jos data nouă.</p>' : ''}
-<form method="post" action="${a.id ? `/alerta/${a.id}` : `/memo/${m.id}/alerta`}"><label>Ce expiră?<input name="nume" maxlength="60" placeholder="Revizie, impozit, programare" value="${esc(a.name)}" required autocomplete="off"></label>
-${dateField('data', a.due ?? '', 'Data expirării')}
-<fieldset><legend>Cu câte zile înainte te anunțăm?</legend><div class="zile">${DAYS.map((d) => `<label><input type="radio" name="zile" value="${d}"${d === a.days_before ? ' checked' : ''} required><span>${d}</span></label>`).join('')}</div></fieldset>
-<fieldset><legend>La ce ore?</legend><div class="ore"><label>Prima<input type="time" name="ora1" value="${esc(a.first_time)}" required></label><label>A doua, opțional<input type="time" name="ora2" value="${esc(a.second_time)}"></label></div></fieldset>
+  return app(a.id ? 'Alertă' : 'Alertă nouă', 'alerte', v, `
+<form method="post" action="${a.id ? `/alerta/${a.id}` : `/memo/${m.id}/alerta`}">
+${line('alerta', `<input name="nume" maxlength="60" aria-label="Ce expiră?" placeholder="Ce expiră?" value="${esc(a.name)}" required autocomplete="off">`)}
+${line('data', `<input type="date" name="data" aria-label="Data expirării${a.days_left < 0 ? ', termenul a trecut' : ''}" min="2000-01-01" max="2099-12-31" value="${esc(a.due ?? '')}">`, a.days_left < 0 ? 'trecut' : '')}
+${line('ora', `<input type="time" name="ora1" aria-label="Prima oră" value="${esc(a.first_time)}" required><input type="time" name="ora2" aria-label="A doua oră, opțional" value="${esc(a.second_time)}">`)}
+<fieldset><legend>Zile înainte</legend><div class="zile">${DAYS.map((d) => `<label><input type="radio" name="zile" value="${d}"${d === a.days_before ? ' checked' : ''} required><span>${d}</span></label>`).join('')}</div></fieldset>
 ${people(v)}
-${err(v.error)}<button class="buton">Salvează alerta</button></form>
-${date ? `<section class="mesaj"><span>Așa va arăta mesajul</span><p>${esc(plain(`AutoMemo: ${a.name} pentru ${m.name} expira pe ${date}, ${a.days_before === 1 ? 'maine' : `in ${zile(a.days_before)}`}.`))}</p></section>` : ''}
+${err(v.error)}${save('Salvează alerta')}</form>
+${date ? `<section class="mesaj" aria-label="Așa va arăta mesajul">${icon('telefon')}<p>${esc(plain(`AutoMemo: ${a.name} pentru ${m.name} expira pe ${date}, ${a.days_before === 1 ? 'maine' : `in ${zile(a.days_before)}`}.`))}</p></section>` : ''}
 ${a.id ? askDelete(`/alerta/${a.id}/sterge`, 'Șterge alerta', v.deleteError) : ''}`, { action: a.id ? bin('Șterge alerta') : '', back: [`/memo/${m.id}`, m.name] });
 };
 

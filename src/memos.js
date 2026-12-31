@@ -1,7 +1,7 @@
 export const KINDS = {
-  vehicul: { label: 'Vehicul', field: 'Număr sau serie de șasiu', example: 'B 123 ABC', suggested: ['RCA', 'ITP', 'Rovinietă', 'CASCO'] },
-  acte: { label: 'Acte', field: 'Nume', example: 'Acte personale', suggested: ['Buletin', 'Pașaport', 'Permis auto'] },
-  altceva: { label: 'Altceva', field: 'Nume', example: 'Centrală, chirie, medic', suggested: [] },
+  vehicul: { label: 'Vehicul', field: 'Număr sau serie de șasiu', suggested: ['RCA', 'ITP', 'Rovinietă', 'CASCO'] },
+  acte: { label: 'Acte', field: 'Nume', suggested: ['Buletin', 'Pașaport', 'Permis auto'] },
+  altceva: { label: 'Altceva', field: 'Nume', suggested: [] },
 };
 export const DAYS = [1, 2, 7, 14, 30];
 

@@ -37,6 +37,7 @@ Culori (Rasty): numai portocaliu #F26541, negru #1A1A1A, griuri și alb, plus ro
 - Pagina unei poze (Rasty): săgețile pe poză, iar sus, pe un singur rând cu înapoi, doar iconuri: coșul, steaua (plină = poza principală), descarcă, trimite, în ordinea asta, fără „Poza 2 din 4”; coșul întreabă o dată, cu X și bifă, fără text. Nimic sub poză.
 - **Fără texte inutile (Rasty):** icon în loc de cuvânt oriunde se înțelege singur, cu `aria-label` și `title`. Orice icon nou se adaugă în `src/icons.js`, de unde apare singur în galeria de pe `/stil`.
 - Ștergerea e la fel peste tot (`bin` și `askDelete` în `src/pages.js`): coș rotund sus, apoi X și bifă. Text apare numai la cont și la contacte, unde ștergerea schimbă și altceva.
+- Formularele nu au explicații: icon lângă câmp (clopoțel, calendar, ceas), butonul de salvare e o bifă; data trecută e roșie. „Nu trimitem încă mesaje” rămâne numai în cont.
 - **Tiparul:** culorile, mărimile de scris și colțurile se scriu numai în `public/tipar.css`, iconurile numai în `src/icons.js`; `/stil` le arată (numai în modul de test). Orice ecran nou le folosește pe acestea; un test refuză valori scrise direct în `stil.css`.
 - Bara de jos (Rasty): Memo și câte sunt, plus la mijloc (memo nou, pe gri), Alerte și câte sunt. Contul e la omulețul din dreapta sus. Rasty nu vrea plăcuțe de înmatriculare desenate.
 - Aplicația și intrarea în cont au un singur aspect, de telefon. Pe ecrane de la 700px apar într-un telefon desenat (numai CSS, la finalul `stil.css`); prima pagină și textele legale rămân pe tot ecranul.

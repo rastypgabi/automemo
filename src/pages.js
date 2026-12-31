@@ -60,9 +60,9 @@ const urgency = (n) => (n == null ? '' : n < 0 ? 'expirat' : n <= 30 ? 'curand' 
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const picture = (kind, cls = '') => `<img class="poza ${kind} ${cls}" src="/${kind}.svg" alt="">`;
 
-const app = (title, on, { counts }, body, { back, action = '' } = {}) => {
+const app = (title, on, { counts }, body, { back, action = '', cls = '' } = {}) => {
   const here = (key) => (on === key ? ' aria-current="page"' : '');
-  return doc(title, `<div class="app in-${on}"><nav aria-label="Navigare"><a class="fila memo" href="/memo"${here('memo')}>Memo <b>${counts.memos}</b></a><a class="fila plus" href="/memo/nou" aria-label="Adaugă memo">${icon('plus')}</a><a class="fila alerte" href="/alerte"${here('alerte')}><b>${counts.alerts}</b> Alerte</a></nav>
+  return doc(title, `<div class="app in-${on} ${cls}"><nav aria-label="Navigare"><a class="fila memo" href="/memo"${here('memo')}>Memo <b>${counts.memos}</b></a><a class="fila plus" href="/memo/nou" aria-label="Adaugă memo">${icon('plus')}</a><a class="fila alerte" href="/alerte"${here('alerte')}><b>${counts.alerts}</b> Alerte</a></nav>
 <main><header class="banda">${back ? `<a class="inapoi" href="${back[0]}">${icon('inapoi')}${esc(back[1])}</a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}${back ? '' : `<a class="omulet" href="/cont" aria-label="Contul meu"${here('cont')}>${icon('cont')}</a>`}</div></header>${body}</main></div>`, 'fond');
 };
 
@@ -70,10 +70,11 @@ const remove = (action, title, text, error) => `<details class="sterge"${error ?
 <label class="bifa"><input type="checkbox" name="sigur" value="da" required><span>Da, vreau să șterg.</span></label>${err(error)}<button class="buton rosu">Șterge definitiv</button></form></details>`;
 const dateField = (name, value, label, cls = '') => `<label class="${cls}">${esc(label)}<input type="date" name="${name}" min="2000-01-01" max="2099-12-31" value="${esc(value)}"></label>`;
 
-export const memoList = (v) => app('Memo', 'memo', v, v.memos.length ? `<div class="lista">${v.memos.map((m) => `<a class="rand" href="/memo/${m.id}">${m.photo ? `<img class="poza" src="/poza/${m.photo}/mica" alt="" loading="lazy">` : picture(m.kind)}<span><strong>${esc(m.name)}</strong>
-<em class="${urgency(m.days_left)}">${m.next_due ? `${esc(m.next_name)}, ${left(m.days_left)}` : 'Nicio dată pusă'}</em></span></a>`).join('')}</div>`
+const bell = (cls, n, one, many) => `<span class="clopot ${cls}">${icon('alerta')}<b>${n}</b><span class="ascuns"> ${n === 1 ? one : many}</span></span>`;
+export const memoList = (v) => app('Memo', 'memo', v, v.memos.length ? `<div class="lista">${v.memos.map((m) => `<a class="rand" href="/memo/${m.id}"><span><strong>${esc(m.name)}</strong>
+<span class="clopote">${bell('expirat', m.expired, 'alertă expirată', 'alerte expirate')}${bell('activ', m.active, 'alertă activă', 'alerte active')}</span></span>${m.photo ? `<img class="poza" src="/poza/${m.photo}/mica" alt="" loading="lazy">` : picture(m.kind)}</a>`).join('')}</div>`
   : `<section class="gol"><h2>Adaugă primul memo</h2><p>O mașină, un set de acte sau orice altceva cu termen. Pui datele o singură dată și le vezi aici, în ordinea în care expiră.</p><a class="buton" href="/memo/nou">Adaugă memo</a></section>`,
-{ action: v.memos.length ? '<a class="buton mic" href="/memo/nou">Adaugă memo</a>' : '' });
+{ action: v.memos.length ? '<a class="buton mic" href="/memo/nou">Adaugă memo</a>' : '', cls: 'noapte' });
 
 export const newMemo = (v) => {
   const k = KINDS[v.kind];

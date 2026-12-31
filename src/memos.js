@@ -59,10 +59,11 @@ export function createMemos(pool) {
 
     // The memo with the closest date first; those without dates last.
     list: async (userId) => (await pool.query(
-      `SELECT m.id, m.name, m.kind, n.name AS next_name, to_char(n.due_on, 'YYYY-MM-DD') AS next_due, n.due_on - ${TODAY} AS days_left,
+      `SELECT m.id, m.name, m.kind, n.expired, n.active,
               (SELECT id FROM photos WHERE memo_id = m.id ORDER BY position, id LIMIT 1) AS photo
          FROM memos m LEFT JOIN LATERAL (
-           SELECT name, due_on FROM alerts WHERE memo_id = m.id AND due_on IS NOT NULL ORDER BY due_on, id LIMIT 1) n ON true
+           SELECT min(due_on) AS due_on, count(*) FILTER (WHERE due_on < ${TODAY})::int AS expired, count(*) FILTER (WHERE due_on >= ${TODAY})::int AS active
+             FROM alerts WHERE memo_id = m.id) n ON true
         WHERE m.user_id = $1 ORDER BY n.due_on NULLS LAST, m.id`, [userId])).rows,
 
     alerts: async (userId) => (await pool.query(

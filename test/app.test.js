@@ -203,6 +203,7 @@ test('a memo with its suggested alerts, then the alert list', async () => {
   assert.match(page, /<h1>B 101 AMO<\/h1>/);
   assert.match(page, /RCA<\/strong><em class="expirat">expirat de 3 zile/);
   assert.match(page, /Rovinietă<\/strong><em class="">Inactivă/);
+  assert.match((await b.get('/memo')).html, /clopot expirat[^]*<b>1<\/b>[^]*alertă expirată[^]*clopot activ[^]*<b>2<\/b>[^]*alerte active/);
   const list = (await b.get('/alerte')).html;
   assert.match(list, /Expirate[^]*RCA[^]*30 de zile[^]*ITP[^]*în 5 zile[^]*Mai târziu[^]*CASCO/);
   assert.doesNotMatch(list, /Rovinietă/);

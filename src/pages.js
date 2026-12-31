@@ -87,7 +87,7 @@ ${err(v.error)}<button class="buton">Salvează memo</button></form>`, { back: ['
 const gallery = ({ id, kind, name, photos }) => `<section class="poze" aria-label="Poze">${photos.length
   ? `<a href="/poza/${photos[0]}/vezi"><img class="poza mare" src="/poza/${photos[0]}" alt="Poza principală pentru ${esc(name)}"></a>` : picture(kind, 'mare')}
 <div class="sir">${photos.slice(1).map((p, i) => `<a href="/poza/${p}/vezi"><img class="poza" src="/poza/${p}/mica" alt="Poza ${i + 2}"></a>`).join('')}
-${photos.length < MAX_PHOTOS ? '<label class="adauga">' + icon('poza') + 'Adaugă poze<input id="poze" type="file" accept="image/*" multiple data-catre="/memo/' + id + '/poze"></label>' : ''}<span class="gri">${photos.length} din ${MAX_PHOTOS} poze</span></div>
+${photos.length < MAX_PHOTOS ? '<label class="adauga" title="Adaugă poze">' + icon('poza') + '<span aria-hidden="true">' + photos.length + '/' + MAX_PHOTOS + '</span><input id="poze" aria-label="Adaugă poze, ' + photos.length + ' din ' + MAX_PHOTOS + '" type="file" accept="image/*" multiple data-catre="/memo/' + id + '/poze"></label>' : `<span class="adauga plina">${icon('poza')}${photos.length}/${MAX_PHOTOS}<span class="ascuns"> poze, nu mai încap</span></span>`}</div>
 <p id="stare" role="status"></p></section><script src="/poze.js" defer></script>`;
 
 export const photo = (v) => {

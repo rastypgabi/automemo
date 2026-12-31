@@ -206,7 +206,7 @@ test('a memo with its suggested alerts, then the alert list', async () => {
   const list = (await b.get('/alerte')).html;
   assert.match(list, /Expirate[^]*RCA[^]*30 de zile[^]*ITP[^]*în 5 zile[^]*Mai târziu[^]*CASCO/);
   assert.doesNotMatch(list, /Rovinietă/);
-  assert.match(list, /Memo <b>1<\/b>[^]*Alerte <b>3<\/b>/);
+  assert.match(list, /Memo <b>1<\/b>[^]*<b>3<\/b> Alerte/);
 });
 
 test('an alert is added, changed and deleted', async () => {

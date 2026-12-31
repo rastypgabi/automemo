@@ -59,10 +59,11 @@ const urgency = (n) => (n == null ? '' : n < 0 ? 'expirat' : n <= 30 ? 'curand' 
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const picture = (kind, cls = '') => `<img class="poza ${kind} ${cls}" src="/${kind}.svg" alt="">`;
 
+const person = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
 const app = (title, on, { counts }, body, { back, action = '' } = {}) => {
-  const tab = (key, href, label, n) => `<a class="fila" href="${href}"${on === key ? ' aria-current="page"' : ''}>${label}${n == null ? '' : ` <b>${n}</b>`}</a>`;
-  return doc(title, `<div class="app"><nav class="negru" aria-label="Navigare">${tab('memo', '/memo', 'Memo', counts.memos)}${tab('alerte', '/alerte', 'Alerte', counts.alerts)}${tab('cont', '/cont', 'Cont')}</nav>
-<main>${back ? `<a class="inapoi" href="${back[0]}">‹ ${esc(back[1])}</a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}</div>${body}</main></div>`, 'fond');
+  const here = (key) => (on === key ? ' aria-current="page"' : '');
+  return doc(title, `<div class="app"><nav aria-label="Navigare"><a class="fila memo" href="/memo"${here('memo')}>Memo <b>${counts.memos}</b></a><a class="fila plus" href="/memo/nou" aria-label="Adaugă memo">+</a><a class="fila alerte" href="/alerte"${here('alerte')}><b>${counts.alerts}</b> Alerte</a></nav>
+<main>${back ? `<a class="inapoi" href="${back[0]}">‹ ${esc(back[1])}</a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}${back ? '' : `<a class="omulet" href="/cont" aria-label="Contul meu"${here('cont')}>${person}</a>`}</div>${body}</main></div>`, 'fond');
 };
 
 const remove = (action, title, text, error) => `<details class="sterge"${error ? ' open' : ''}><summary>${title}</summary><form method="post" action="${action}"><p>${text}</p>

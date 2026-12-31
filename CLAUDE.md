@@ -17,7 +17,7 @@ Memo = o mașină (număr sau serie de șasiu), acte sau orice altceva. Alertă 
 60 lei pe an, 60 de zile gratuit; fără abonament nu se mai poate adăuga sau modifica. Până la 8 poze pe memo, 6 telefoane, mai multe emailuri.
 Culori: portocaliu #F26541, negru #1A1A1A, gri; font Lato. SMS-urile se scriu fără diacritice.
 
-**Deschise, de decis cu Rasty:** firma, furnizorii de SMS și email, plata, limita de SMS-uri, mutarea datelor din aplicația veche, meniul pe telefon jos sau sus.
+**Deschise, de decis cu Rasty:** firma, furnizorii de SMS și email, plata, limita de SMS-uri, mutarea datelor din aplicația veche.
 
 ## Codul
 `src/app.js` rutele, `src/pages.js` paginile, `src/auth.js` coduri, sesiuni și limite, `src/sms.js` trimiterea, `migrations/` baza de date.
@@ -29,4 +29,5 @@ Culori: portocaliu #F26541, negru #1A1A1A, gri; font Lato. SMS-urile se scriu f�
 - **Încă nefăcute:** trimiterea mesajelor, confirmarea de către persoanele adăugate (obligatorie înainte de primul mesaj către ele), plata.
 - În afară de adăugarea pozelor, paginile merg fără JavaScript. Fără stiluri inline (CSP le blochează).
 - Teste: `TEST_DATABASE_URL=postgres://... npm test`. Șterg schema `public` a acelei baze.
+- Bara de jos (Rasty): Memo și câte sunt, plus la mijloc (memo nou), Alerte și câte sunt. Contul e la omulețul din dreapta sus. Rasty nu vrea plăcuțe de înmatriculare desenate.
 - Aplicația și intrarea în cont au un singur aspect, de telefon. Pe ecrane de la 700px apar într-un telefon desenat (numai CSS, la finalul `stil.css`); prima pagină și textele legale rămân pe tot ecranul.

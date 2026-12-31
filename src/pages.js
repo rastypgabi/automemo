@@ -63,7 +63,7 @@ const picture = (kind, cls = '') => `<img class="poza ${kind} ${cls}" src="/${ki
 const app = (title, on, { counts }, body, { back, action = '', cls = '' } = {}) => {
   const here = (key) => (on === key ? ' aria-current="page"' : '');
   return doc(title, `<div class="app in-${on} ${cls}"><nav aria-label="Navigare"><a class="fila memo" href="/memo"${here('memo')}>Memo <b>${counts.memos}</b></a><a class="fila plus" href="/memo/nou" aria-label="Adaugă memo">${icon('plus')}</a><a class="fila alerte" href="/alerte"${here('alerte')}><b>${counts.alerts}</b> Alerte</a></nav>
-<main><header class="banda">${back ? `<a class="inapoi" href="${back[0]}">${icon('inapoi')}${esc(back[1])}</a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}${back ? '' : `<a class="omulet" href="/cont" aria-label="Contul meu"${here('cont')}>${icon('cont')}</a>`}</div></header>${body}</main></div>`, 'fond');
+<main><header class="banda">${back ? `<a class="inapoi" href="${back[0]}">${icon('inapoi')}${esc(back[1])}</a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}${back ? '' : `<a class="rotund" href="/cont" aria-label="Contul meu"${here('cont')}>${icon('cont')}</a>`}</div></header>${body}</main></div>`, 'fond');
 };
 
 const remove = (action, title, text, error) => `<details class="sterge"${error ? ' open' : ''}><summary>${icon('sterge')}${title}</summary><form method="post" action="${action}"><p>${text}</p>
@@ -103,7 +103,7 @@ ${remove(`/poza/${v.id}/sterge`, 'Șterge poza', 'Poza se șterge definitiv.', v
 export const memo = (v) => app(v.memo.name, 'memo', v, `${gallery(v.memo)}
 <div class="lista">${v.memo.alerts.map((a) => `<a class="rand alerta" href="/alerta/${a.id}"><span><strong>${esc(a.name)}</strong><em class="${urgency(a.days_left)}">${a.due ? left(a.days_left) : 'Inactivă'}</em></span><b>${a.due ? longDate(a.due) : 'Pune data'}</b></a>`).join('')}</div>
 <a class="buton portocaliu" href="/memo/${v.memo.id}/alerta">${icon('alerta')}Creează o alertă</a>`,
-{ back: ['/memo', 'Memo'], action: `<a class="buton mic" href="/memo/${v.memo.id}/modifica">${icon('modifica')}Modifică</a>` });
+{ back: ['/memo', 'Memo'], action: `<a class="rotund" href="/memo/${v.memo.id}/modifica" aria-label="Modifică" title="Modifică">${icon('modifica')}</a>` });
 
 export const editMemo = (v) => app('Modifică memo', 'memo', v, `<form method="post" action="/memo/${v.memo.id}/modifica"><label>${KINDS[v.memo.kind].field}<input name="nume" maxlength="60" value="${esc(v.name)}" required autocomplete="off"></label>
 ${err(v.error)}<button class="buton">Salvează</button></form>${remove(`/memo/${v.memo.id}/sterge`, 'Șterge memo-ul', 'Se șterg și alertele și pozele lui. Nu se poate anula.', v.deleteError)}`,

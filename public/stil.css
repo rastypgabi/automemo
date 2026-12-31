@@ -41,12 +41,12 @@ input:not([type=checkbox],[type=radio]){height:56px;width:100%;padding:0 14px;bo
 .fila{flex:1;position:relative;display:flex;align-items:center;justify-content:center;gap:12px;height:66px;font-size:var(--nume);font-weight:700;text-decoration:none}.banda :focus-visible{outline-color:var(--alb)}.fila:focus-visible{outline-offset:-5px;outline-color:var(--alb)}
 .fila b{min-width:36px;height:36px;padding:0 8px;border-radius:99px;background:var(--alb);color:var(--gri);display:flex;align-items:center;justify-content:center;font-size:var(--nume)}
 .fila.memo{background:var(--negru);color:var(--alb)}.fila.alerte{background:var(--portocaliu);color:var(--alb);font-weight:900}.fila.plus{flex:none;width:86px;background:var(--gri);color:var(--alb);}.plus .ico{width:34px;height:34px}
-.omulet{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:2px solid;border-radius:50%}.omulet[aria-current]{background:var(--alb);color:var(--gri)}.titlu:has(.omulet) h1{margin-right:auto}
+.rotund{flex:none;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:2px solid;border-radius:50%}.rotund[aria-current]{background:var(--alb);color:var(--gri)}
 .app main{flex:1;display:flex;flex-direction:column;gap:22px}.app h1{font-size:var(--titlu)}.app main h2{font-size:var(--subtitlu)}.app main p{margin:6px 0 0}
 .gol{background:var(--gri-deschis);border-radius:var(--colt-mare);padding:26px 24px}.proba{background:var(--gri-deschis);border-radius:var(--colt-mare);padding:20px 22px}
 dl{margin:0;border-block:1px solid var(--linie);padding:12px 0}dt{color:var(--gri)}dd{margin:0;font-size:var(--nume);font-weight:900}
 .app details form{padding-top:12px;align-items:flex-start}
-.titlu{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.titlu h1{overflow-wrap:anywhere}
+.titlu{display:flex;align-items:center;justify-content:space-between;gap:12px}.titlu h1{flex:1;min-width:0;overflow-wrap:anywhere}
 .buton.mic{min-height:46px;padding:0 18px;font-size:var(--text)}.app main>.buton,.gol .buton{align-self:flex-start}.gol .buton{margin-top:18px}
 .inapoi{gap:4px;margin-left:-5px;font-weight:700;text-decoration:none;min-height:44px;display:flex;align-items:center;align-self:flex-start;margin-bottom:-16px}
 .lista{display:flex;flex-direction:column}
@@ -86,4 +86,4 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .intrare{overflow-y:auto;scrollbar-width:none;--bara:var(--negru);--pastila:var(--gri)}.sus{padding-top:20px}
 .app nav{position:static;padding:0}.fila{height:78px;padding-bottom:10px}
 }
-@media(max-width:359px){.titlu:has(.omulet){gap:8px}.titlu .buton.mic{padding:0 11px;font-size:var(--mic)}.fila{font-size:var(--text);gap:8px}.fila.plus{width:70px}}
+@media(max-width:359px){.titlu:has(.rotund){gap:8px}.fila{font-size:var(--text);gap:8px}.fila.plus{width:70px}}

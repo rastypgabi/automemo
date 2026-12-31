@@ -74,7 +74,7 @@ const bell = (cls, n, one, many) => `<span class="clopot ${cls}">${icon('alerta'
 export const memoList = (v) => app('Memo', 'memo', v, v.memos.length ? `<div class="lista">${v.memos.map((m) => `<a class="rand" href="/memo/${m.id}"><span><strong>${esc(m.name)}</strong>
 <span class="clopote">${bell('expirat', m.expired, 'alertă expirată', 'alerte expirate')}${bell('activ', m.active, 'alertă activă', 'alerte active')}</span></span>${m.photo ? `<img class="poza" src="/poza/${m.photo}/mica" alt="" loading="lazy">` : picture(m.kind)}</a>`).join('')}</div>`
   : `<section class="gol"><h2>Adaugă primul memo</h2><p>O mașină, un set de acte sau orice altceva cu termen. Pui datele o singură dată și le vezi aici, în ordinea în care expiră.</p><a class="buton" href="/memo/nou">Adaugă memo</a></section>`,
-{ action: v.memos.length ? '<a class="buton mic" href="/memo/nou">Adaugă memo</a>' : '', cls: 'noapte' });
+{ cls: 'noapte' });
 
 export const newMemo = (v) => {
   const k = KINDS[v.kind];

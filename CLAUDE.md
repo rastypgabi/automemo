@@ -30,7 +30,7 @@ Culori (Rasty): numai portocaliu #F26541, negru #1A1A1A, trei griuri și alb, pl
 - În afară de adăugarea pozelor, paginile merg fără JavaScript. Fără stiluri inline (CSP le blochează).
 - Teste: `TEST_DATABASE_URL=postgres://... npm test`. Șterg schema `public` a acelei baze.
 - **Regula culorilor (Rasty):** negru = memo, portocaliu = alertă, scrisul gri pe alb și alb pe culoare. Contul și plusul sunt gri. `--accent` se pune după secțiune (`.in-memo`, `.in-alerte`, `.in-cont`).
-- Lista Memo (Rasty): fundal negru, numele, clopoțel roșu cu câte alerte au expirat, clopoțel portocaliu cu câte sunt active, poza pătrată în dreapta. Fără săgeată la Memo în bara de jos.
+- Lista Memo (Rasty): fundal negru, numele, clopoțel roșu cu câte alerte au expirat, clopoțel portocaliu cu câte sunt active, poza pătrată în dreapta. Fără săgeată la Memo în bara de jos și fără titlu sau buton sus (se repetau); sus rămâne doar omulețul.
 - **Tiparul:** culorile, mărimile de scris și colțurile se scriu numai în `public/tipar.css`, iconurile numai în `src/icons.js`; `/stil` le arată (numai în modul de test). Orice ecran nou le folosește pe acestea; un test refuză valori scrise direct în `stil.css`.
 - Bara de jos (Rasty): Memo și câte sunt, plus la mijloc (memo nou, pe gri), Alerte și câte sunt. Contul e la omulețul din dreapta sus. Rasty nu vrea plăcuțe de înmatriculare desenate.
 - Aplicația și intrarea în cont au un singur aspect, de telefon. Pe ecrane de la 700px apar într-un telefon desenat (numai CSS, la finalul `stil.css`); prima pagină și textele legale rămân pe tot ecranul.

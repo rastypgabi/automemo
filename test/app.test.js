@@ -202,7 +202,7 @@ test('a memo with its suggested alerts, then the alert list', async () => {
   const page = (await b.get(made.to)).html;
   assert.match(page, /<h1>B 101 AMO<\/h1>/);
   assert.match(page, /RCA<\/strong><span class="clopot expirat">[^]*?expirat de <\/span><b>3 zile/);
-  assert.match(page, /Rovinietă<\/strong><em>Inactivă/);
+  assert.match(page, /Rovinietă<\/strong><\/span><span class="data fara">[^]*?Pune data/);
   assert.match((await b.get('/memo')).html, /clopot expirat[^]*<b>1<\/b>[^]*alertă expirată[^]*clopot activ[^]*<b>2<\/b>[^]*alerte active/);
   const list = (await b.get('/alerte')).html;
   assert.match(list, /Alerte expirate[^]*(ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie) 20\d\d[^]*RCA[^]*Alerte active[^]*ITP[^]*calendar[^]*>5<[^]*în 5 zile[^]*CASCO/);

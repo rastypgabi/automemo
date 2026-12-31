@@ -5,6 +5,7 @@ import pg from 'pg';
 import { createApp } from '../src/app.js';
 import { migrate } from '../src/migrate.js';
 import { readConfig } from '../src/config.js';
+import { MAX_PHOTOS } from '../src/photos.js';
 import { normalizePhone } from '../src/phone.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -265,4 +266,64 @@ test('after the free period everything is readable but not editable', async () =
   assert.equal((await b.get('/memo/nou')).status, 403);
   assert.equal((await b.post(`${memo}/modifica`, { nume: 'Z' })).status, 403);
   assert.match((await b.get(memo)).html, /<h1>Acte</);
+});
+
+const jpeg = (mark, size = 200) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(size, mark)]);
+const packed = (thumb, picture) => { const n = Buffer.alloc(4); n.writeUInt32BE(thumb.length); return Buffer.concat([n, thumb, picture]); };
+const upload = (b, memo, body = packed(jpeg(1), jpeg(2)), headers = {}) => fetch(`${base}${memo}/poze`, {
+  method: 'POST', redirect: 'manual', body, headers: { origin: base, cookie: [...b.jar].map((c) => c.join('=')).join('; '), ...headers },
+}).then(async (r) => ({ status: r.status, text: await r.text() }));
+const photosOn = (page) => [...new Set([...page.html.matchAll(/\/poza\/(\d+)\/vezi/g)].map((m) => m[1]))];
+
+test('photos: added, shown, reordered, deleted', async () => {
+  const b = browser();
+  await join(b);
+  const memo = (await b.post('/memo/nou?tip=acte', { nume: 'Acte' })).to;
+  assert.equal((await upload(b, memo)).status, 201);
+  assert.equal((await upload(b, memo, packed(jpeg(3), jpeg(4, 700_000)))).status, 201);
+  const [first, second] = photosOn(await b.get(memo));
+  const file = await fetch(`${base}/poza/${second}`, { headers: { cookie: [...b.jar].map((c) => c.join('=')).join('; ') } });
+  assert.equal(file.headers.get('content-type'), 'image/jpeg');
+  assert.ok(Buffer.from(await file.arrayBuffer()).equals(jpeg(4, 700_000)));
+  assert.match((await b.get('/memo')).html, new RegExp(`/poza/${first}/mica`));
+  assert.equal((await b.post(`/poza/${second}/prima`, { x: '1' })).to, memo);
+  assert.deepEqual(photosOn(await b.get(memo)), [second, first]);
+  assert.equal((await b.post(`/poza/${second}/sterge`, { x: '1' })).status, 422);
+  assert.equal((await b.post(`/poza/${second}/sterge`, { sigur: 'da' })).to, memo);
+  assert.deepEqual(photosOn(await b.get(memo)), [first]);
+  await b.post(`${memo}/sterge`, { sigur: 'da' });
+  assert.equal((await pool.query('SELECT count(*)::int n FROM photos')).rows[0].n, 0);
+});
+
+test('photos: never more than 8, even sent at the same moment; only real JPEGs', async () => {
+  const b = browser();
+  await join(b);
+  const memo = (await b.post('/memo/nou?tip=acte', { nume: 'Acte' })).to;
+  const all = await Promise.all(Array.from({ length: 11 }, () => upload(b, memo)));
+  assert.equal(all.filter((r) => r.status === 201).length, MAX_PHOTOS);
+  assert.match(all.find((r) => r.status === 409).text, /cel mult 8 poze/);
+  assert.doesNotMatch((await b.get(memo)).html, /id="poze"/);
+  const html = Buffer.from('<html><script>alert(1)</script>'.repeat(10));
+  for (const bad of [Buffer.alloc(0), html, packed(html, jpeg(1)), packed(jpeg(1), html), Buffer.alloc(50, 255)]) assert.equal((await upload(b, memo, bad)).status, 415);
+  assert.equal((await upload(b, memo, packed(jpeg(1), jpeg(2, 950_000)))).status, 413);
+});
+
+test('photos of another account cannot be seen, added or deleted', async () => {
+  const a = browser(), c = browser();
+  await join(a);
+  await join(c, '0799 999 999');
+  const memo = (await a.post('/memo/nou?tip=acte', { nume: 'Acte' })).to;
+  await upload(a, memo);
+  const [id] = photosOn(await a.get(memo));
+  for (const p of ['', '/mica', '/vezi']) {
+    assert.equal((await c.get(`/poza/${id}${p}`)).status, 404);
+    assert.equal((await browser().get(`/poza/${id}${p}`)).to, '/intrare');
+  }
+  assert.equal((await upload(c, memo)).status, 404);
+  assert.equal((await upload(a, memo, undefined, { origin: 'https://evil.example' })).status, 403);
+  for (const p of ['prima', 'sterge']) assert.equal((await c.post(`/poza/${id}/${p}`, { sigur: 'da' })).status, 404);
+  assert.deepEqual(photosOn(await a.get(memo)), [id]);
+  await pool.query(`UPDATE users SET trial_ends_at = now() - interval '1 day'`);
+  assert.equal((await a.get(`/poza/${id}/vezi`)).status, 200);
+  assert.equal((await upload(a, memo)).status, 403);
 });

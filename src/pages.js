@@ -1,4 +1,5 @@
 import { DAYS, KINDS } from './memos.js';
+import { MAX_PHOTOS } from './photos.js';
 import { showPhone } from './phone.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -68,7 +69,7 @@ const remove = (action, title, text, error) => `<details class="sterge"${error ?
 <label class="bifa"><input type="checkbox" name="sigur" value="da" required><span>Da, vreau să șterg.</span></label>${err(error)}<button class="buton rosu">Șterge definitiv</button></form></details>`;
 const dateField = (name, value, label, cls = '') => `<label class="${cls}">${esc(label)}<input type="date" name="${name}" min="2000-01-01" max="2099-12-31" value="${esc(value)}"></label>`;
 
-export const memoList = (v) => app('Memo', 'memo', v, v.memos.length ? `<div class="lista">${v.memos.map((m) => `<a class="rand" href="/memo/${m.id}">${picture(m.kind)}<span><strong>${esc(m.name)}</strong>
+export const memoList = (v) => app('Memo', 'memo', v, v.memos.length ? `<div class="lista">${v.memos.map((m) => `<a class="rand" href="/memo/${m.id}">${m.photo ? `<img class="poza" src="/poza/${m.photo}/mica" alt="" loading="lazy">` : picture(m.kind)}<span><strong>${esc(m.name)}</strong>
 <em class="${urgency(m.days_left)}">${m.next_due ? `${esc(m.next_name)}, ${left(m.days_left)}` : 'Nicio dată pusă'}</em></span></a>`).join('')}</div>`
   : `<section class="gol"><h2>Adaugă primul memo</h2><p>O mașină, un set de acte sau orice altceva cu termen. Pui datele o singură dată și le vezi aici, în ordinea în care expiră.</p><a class="buton" href="/memo/nou">Adaugă memo</a></section>`,
 { action: v.memos.length ? '<a class="buton mic" href="/memo/nou">Adaugă memo</a>' : '' });
@@ -81,13 +82,29 @@ ${k.suggested.length ? `<fieldset><legend>Când expiră?</legend><p class="gri">
 ${err(v.error)}<button class="buton">Salvează memo</button></form>`, { back: ['/memo', 'Memo'] });
 };
 
-export const memo = (v) => app(v.memo.name, 'memo', v, `${picture(v.memo.kind, 'mare')}
+const gallery = ({ id, kind, name, photos }) => `<section class="poze" aria-label="Poze">${photos.length
+  ? `<a href="/poza/${photos[0]}/vezi"><img class="poza mare" src="/poza/${photos[0]}" alt="Poza principală pentru ${esc(name)}"></a>` : picture(kind, 'mare')}
+<div class="sir">${photos.slice(1).map((p, i) => `<a href="/poza/${p}/vezi"><img class="poza" src="/poza/${p}/mica" alt="Poza ${i + 2}"></a>`).join('')}
+${photos.length < MAX_PHOTOS ? '<label class="adauga">Adaugă poze<input id="poze" type="file" accept="image/*" multiple data-catre="/memo/' + id + '/poze"></label>' : ''}<span class="gri">${photos.length} din ${MAX_PHOTOS} poze</span></div>
+<p id="stare" role="status"></p></section><script src="/poze.js" defer></script>`;
+
+export const photo = (v) => {
+  const { photos, id, name } = v.memo;
+  const i = photos.indexOf(v.id);
+  const to = (p, text) => (p ? `<a class="buton mic negru" href="/poza/${p}/vezi">${text}</a>` : '<span></span>');
+  return app(`Poza ${i + 1} din ${photos.length}`, 'memo', v, `<a href="/poza/${v.id}"><img class="intreaga" src="/poza/${v.id}" alt="Poza ${i + 1} pentru ${esc(name)}"></a>
+${photos.length > 1 ? `<div class="treceri">${to(photos[i - 1], '‹ Înapoi')}${to(photos[i + 1], 'Înainte ›')}</div>` : ''}
+${i > 0 ? `<form method="post" action="/poza/${v.id}/prima"><button class="buton">Fă-o poza principală</button></form>` : ''}
+${remove(`/poza/${v.id}/sterge`, 'Șterge poza', 'Poza se șterge definitiv.', v.error)}`, { back: [`/memo/${id}`, name] });
+};
+
+export const memo = (v) => app(v.memo.name, 'memo', v, `${gallery(v.memo)}
 <div class="lista">${v.memo.alerts.map((a) => `<a class="rand alerta" href="/alerta/${a.id}"><span><strong>${esc(a.name)}</strong><em class="${urgency(a.days_left)}">${a.due ? left(a.days_left) : 'Inactivă'}</em></span><b>${a.due ? longDate(a.due) : 'Pune data'}</b></a>`).join('')}</div>
 <a class="buton" href="/memo/${v.memo.id}/alerta">Creează o alertă</a>`,
 { back: ['/memo', 'Memo'], action: `<a class="buton mic negru" href="/memo/${v.memo.id}/modifica">Modifică</a>` });
 
 export const editMemo = (v) => app('Modifică memo', 'memo', v, `<form method="post" action="/memo/${v.memo.id}/modifica"><label>${KINDS[v.memo.kind].field}<input name="nume" maxlength="60" value="${esc(v.name)}" required autocomplete="off"></label>
-${err(v.error)}<button class="buton">Salvează</button></form>${remove(`/memo/${v.memo.id}/sterge`, 'Șterge memo-ul', 'Se șterg și alertele lui. Nu se poate anula.', v.deleteError)}`,
+${err(v.error)}<button class="buton">Salvează</button></form>${remove(`/memo/${v.memo.id}/sterge`, 'Șterge memo-ul', 'Se șterg și alertele și pozele lui. Nu se poate anula.', v.deleteError)}`,
 { back: [`/memo/${v.memo.id}`, v.memo.name] });
 
 export const alert = (v) => {
@@ -134,7 +151,7 @@ export const terms = () => legal('Termeni și condiții', `
 
 export const privacy = () => legal('Confidențialitate', `
 <h2>Cine răspunde de date</h2><p>[Denumirea firmei, CUI, sediu, email].</p>
-<h2>Ce păstrăm și de ce</h2><ul><li>Numărul de telefon, ca să intri în cont și să primești mesajele (executarea contractului).</li><li>Memo-urile și alertele pe care le scrii tu: nume, date de expirare și orele de anunțare (executarea contractului).</li><li>Data la care ai acceptat termenii și data la care se termină perioada gratuită.</li><li>La cererea unui cod, o formă criptată a adresei IP, ca să oprim abuzurile. Se șterge după cel mult o zi și ceva (interes legitim).</li></ul>
+<h2>Ce păstrăm și de ce</h2><ul><li>Numărul de telefon, ca să intri în cont și să primești mesajele (executarea contractului).</li><li>Memo-urile și alertele pe care le scrii tu: nume, date de expirare și orele de anunțare (executarea contractului).</li><li>Pozele pe care le adaugi. Le micșorăm pe dispozitivul tău, iar locația salvată de telefon în ele nu ajunge la noi. Le vezi numai tu.</li><li>Data la care ai acceptat termenii și data la care se termină perioada gratuită.</li><li>La cererea unui cod, o formă criptată a adresei IP, ca să oprim abuzurile. Se șterge după cel mult o zi și ceva (interes legitim).</li></ul>
 <h2>Cookie-uri</h2><p>Folosim numai două, strict necesare: unul cât scrii codul și unul care te ține conectat, cel mult 90 de zile. Nu folosim publicitate, statistici sau alte servicii de urmărire.</p>
 <h2>Cui le dăm</h2><p>Furnizorului de găzduire [nume] și furnizorului de SMS [nume], numai pentru funcționarea serviciului.</p>
 <h2>Cât timp</h2><p>Cât ai cont. Când îl ștergi, datele dispar din aplicație imediat, iar din copiile de siguranță în cel mult [30] de zile.</p>

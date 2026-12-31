@@ -4,12 +4,13 @@ import { createAuth, SESSION_DAYS } from './auth.js';
 import { createSms } from './sms.js';
 import { normalizePhone } from './phone.js';
 import { createMemos, KINDS, readAlert, readMemo } from './memos.js';
+import { createPhotos, MAX_PER_ACCOUNT, MAX_PHOTOS, MAX_UPLOAD, readUpload } from './photos.js';
 import * as pages from './pages.js';
 
 const PUBLIC = new URL('../public/', import.meta.url);
-const TYPES = { '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 const HEADERS = {
-  'Content-Security-Policy': "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self'",
+  'Content-Security-Policy': "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' blob:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'X-Robots-Tag': 'noindex, nofollow',
@@ -29,6 +30,7 @@ export function createApp({ pool, config }) {
   const sms = createSms(config.smsMode);
   const auth = createAuth({ pool, secret: config.secret, sms });
   const memos = createMemos(pool);
+  const photos = createPhotos(pool);
   // __Host- cookies need https; plain names are only for work on a local machine.
   const prefix = config.secure ? '__Host-' : '';
   const SESSION = `${prefix}automemo`;
@@ -47,16 +49,19 @@ export function createApp({ pool, config }) {
   }
   const go = (res, to, setCookie = []) => { res.writeHead(303, { ...HEADERS, Location: to, 'Set-Cookie': setCookie, 'Cache-Control': 'no-store' }); res.end(); };
 
-  async function form(req) {
+  const say = (res, status, text) => { res.writeHead(status, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(text); };
+
+  async function readBody(req, max) {
     let size = 0;
     const parts = [];
     for await (const chunk of req) {
       size += chunk.length;
-      if (size > 10_000) throw Object.assign(new Error('form too large'), { status: 413 });
+      if (size > max) throw Object.assign(new Error('body too large'), { status: 413 });
       parts.push(chunk);
     }
-    return new URLSearchParams(Buffer.concat(parts).toString());
+    return Buffer.concat(parts);
   }
+  const form = async (req) => new URLSearchParams((await readBody(req, 10_000)).toString());
 
   const routes = {
     'GET /': async ({ res, user }) => send(res, 200, pages.home({ user })),
@@ -116,6 +121,17 @@ export function createApp({ pool, config }) {
   const lost = (res) => send(res, 404, pages.message('Nu am găsit', 'Poate a fost șters. Întoarce-te la memo-urile tale.'));
   const confirmed = (body) => body.get('sigur') === 'da';
   const kindOf = (query) => (Object.hasOwn(KINDS, query.get('tip')) ? query.get('tip') : 'vehicul');
+  async function picture(c, small) {
+    const data = await photos.file(c.user.id, c.id, small);
+    if (!data) return lost(c.res);
+    c.res.writeHead(200, { ...HEADERS, 'Content-Type': 'image/jpeg', 'Content-Length': data.length, 'Cache-Control': 'private, max-age=3600' });
+    c.res.end(data);
+  }
+  async function photoPage(c, error, status = 200) {
+    const memoId = await photos.memoOf(c.user.id, c.id);
+    if (!memoId) return lost(c.res);
+    await c.show(pages.photo, { memo: await memos.get(c.user.id, memoId), id: c.id, error }, status);
+  }
   const emptyAlert = { name: '', due: '', days_before: 7, first_time: '07:00', second_time: '11:00' };
   const member = {
     'GET /memo': async (c) => c.show(pages.memoList, { memos: await memos.list(c.user.id) }),
@@ -136,6 +152,31 @@ export function createApp({ pool, config }) {
     'GET /memo/:id': async (c) => {
       const memo = await memos.get(c.user.id, c.id);
       return memo ? c.show(pages.memo, { memo }) : lost(c.res);
+    },
+    'POST /memo/:id/poze': async (c) => {
+      const upload = readUpload(await readBody(c.req, MAX_UPLOAD));
+      if (!upload) return say(c.res, 415, 'Fișierul nu e o poză pe care o putem citi.');
+      const out = await photos.add(c.user.id, c.id, upload);
+      if (out === 'lost') return say(c.res, 404, 'Memo-ul nu mai există.');
+      if (out === 'full') return say(c.res, 409, `Poți avea cel mult ${MAX_PHOTOS} poze la un memo.`);
+      if (out === 'account') return say(c.res, 409, `Ai ajuns la ${MAX_PER_ACCOUNT} de poze în cont.`);
+      say(c.res, 201, 'ok');
+    },
+    'GET /poza/:id': (c) => picture(c, false),
+    'GET /poza/:id/mica': (c) => picture(c, true),
+    'GET /poza/:id/vezi': (c) => photoPage(c),
+    'POST /poza/:id/prima': async (c) => {
+      const memoId = await photos.memoOf(c.user.id, c.id);
+      if (!memoId) return lost(c.res);
+      await photos.makeFirst(c.user.id, c.id);
+      go(c.res, `/memo/${memoId}`);
+    },
+    'POST /poza/:id/sterge': async (c) => {
+      const memoId = await photos.memoOf(c.user.id, c.id);
+      if (!memoId) return lost(c.res);
+      if (!confirmed(c.body)) return photoPage(c, ERRORS.confirm, 422);
+      await photos.remove(c.user.id, c.id);
+      go(c.res, `/memo/${memoId}`);
     },
     'GET /memo/:id/modifica': async (c) => {
       const memo = await memos.get(c.user.id, c.id);
@@ -189,7 +230,7 @@ export function createApp({ pool, config }) {
     },
   };
   // Without a subscription a member still sees everything, and can leave.
-  const alwaysOpen = new Set(['GET /memo', 'GET /alerte', 'GET /cont', 'POST /cont/sterge', 'GET /memo/:id', 'GET /alerta/:id']);
+  const alwaysOpen = new Set(['GET /memo', 'GET /alerte', 'GET /cont', 'POST /cont/sterge', 'GET /memo/:id', 'GET /alerta/:id', 'GET /poza/:id', 'GET /poza/:id/mica', 'GET /poza/:id/vezi']);
 
   async function serveFile(path, res) {
     const type = TYPES[extname(path)];
@@ -214,7 +255,7 @@ export function createApp({ pool, config }) {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         return res.end('ok');
       }
-      const id = /^\/(?:memo|alerta)\/(\d{1,18})(?=\/|$)/.exec(path)?.[1];
+      const id = /^\/(?:memo|alerta|poza)\/(\d{1,18})(?=\/|$)/.exec(path)?.[1];
       const key = `${method} ${id ? path.replace(id, ':id') : path}`;
       const route = Object.hasOwn(routes, key) ? routes[key] : null;
       if (!route && !Object.hasOwn(member, key)) {
@@ -228,7 +269,7 @@ export function createApp({ pool, config }) {
       const jar = cookies(req);
       const session = jar[SESSION];
       const user = await auth.userOf(session);
-      const ctx = { req, res, session, user, id, query, login: jar[LOGIN] ?? '', body: method === 'POST' ? await form(req) : null };
+      const ctx = { req, res, session, user, id, query, login: jar[LOGIN] ?? '', body: method === 'POST' && key !== 'POST /memo/:id/poze' ? await form(req) : null };
       if (route) return await route(ctx);
       if (!user) return go(res, '/intrare');
       ctx.show = async (page, data, status = 200) => send(res, status, page({ user, counts: await memos.counts(user.id), ...data }));

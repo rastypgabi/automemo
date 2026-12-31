@@ -7,7 +7,7 @@ const TOKENS = [...readFileSync(new URL('../public/tipar.css', import.meta.url),
 const colours = TOKENS.filter((t) => t.value.startsWith('#'));
 const sizes = TOKENS.filter((t) => ['titlu', 'subtitlu', 'nume', 'text', 'mic'].includes(t.name));
 const corners = TOKENS.filter((t) => t.name.startsWith('colt'));
-const words = (name) => (name[0].toUpperCase() + name.slice(1)).replace(/-/g, ' ').replace('Rosu', 'Roșu').replace('Colt', 'Colț');
+const words = (name) => (name[0].toUpperCase() + name.slice(1)).replace(/-/g, ' ').replace('Rosu', 'Roșu').replace('inchis', 'închis').replace('Colt', 'Colț');
 
 export const styleGuide = () => `<link rel="stylesheet" href="/ghid.css"><main class="ghid"><h1>Tiparul AutoMemo</h1>
 <section><h2>Culori</h2><div class="culori">${colours.map((t) => `<div><i class="c-${t.name}"></i><strong>${words(t.name)}</strong><span>${t.value}</span><p>${t.use}</p></div>`).join('')}</div></section>

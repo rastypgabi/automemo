@@ -406,7 +406,7 @@ test('one style: colours, sizes and corners only from tipar.css', async () => {
   const tokens = new Set([...(await (await fetch(`${base}/tipar.css`)).text()).matchAll(/^--([\w-]+):/gm)].map((m) => m[1]));
   assert.deepEqual([...css.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((m) => m[0]).filter((c) => !['#0000', '#0005', '#stare'].includes(c)), []);
   assert.deepEqual([...css.matchAll(/font-size:(?!var\(|clamp\()[^;}]+/g)].map((m) => m[0]), []);
-  const local = new Set(['pastila', 'bara']);
+  const local = new Set(['pastila', 'bara', 'accent']);
   assert.deepEqual([...css.matchAll(/var\(--([\w-]+)/g)].map((m) => m[1]).filter((n) => !tokens.has(n) && !local.has(n)), []);
   const guide = await browser().get('/stil');
   assert.equal(guide.status, 200);

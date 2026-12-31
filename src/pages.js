@@ -62,8 +62,8 @@ const picture = (kind, cls = '') => `<img class="poza ${kind} ${cls}" src="/${ki
 
 const app = (title, on, { counts }, body, { back, action = '' } = {}) => {
   const here = (key) => (on === key ? ' aria-current="page"' : '');
-  return doc(title, `<div class="app"><nav aria-label="Navigare"><a class="fila memo" href="/memo"${here('memo')}>Memo <b>${counts.memos}</b></a><a class="fila plus" href="/memo/nou" aria-label="Adaugă memo">${icon('plus')}</a><a class="fila alerte" href="/alerte"${here('alerte')}><b>${counts.alerts}</b> Alerte</a></nav>
-<main>${back ? `<a class="inapoi" href="${back[0]}">${icon('inapoi')}${esc(back[1])}</a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}${back ? '' : `<a class="omulet" href="/cont" aria-label="Contul meu"${here('cont')}>${icon('cont')}</a>`}</div>${body}</main></div>`, 'fond');
+  return doc(title, `<div class="app in-${on}"><nav aria-label="Navigare"><a class="fila memo" href="/memo"${here('memo')}>Memo <b>${counts.memos}</b></a><a class="fila plus" href="/memo/nou" aria-label="Adaugă memo">${icon('plus')}</a><a class="fila alerte" href="/alerte"${here('alerte')}><b>${counts.alerts}</b> Alerte</a></nav>
+<main><header class="banda">${back ? `<a class="inapoi" href="${back[0]}">${icon('inapoi')}${esc(back[1])}</a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}${back ? '' : `<a class="omulet" href="/cont" aria-label="Contul meu"${here('cont')}>${icon('cont')}</a>`}</div></header>${body}</main></div>`, 'fond');
 };
 
 const remove = (action, title, text, error) => `<details class="sterge"${error ? ' open' : ''}><summary>${icon('sterge')}${title}</summary><form method="post" action="${action}"><p>${text}</p>
@@ -101,8 +101,8 @@ ${remove(`/poza/${v.id}/sterge`, 'Șterge poza', 'Poza se șterge definitiv.', v
 
 export const memo = (v) => app(v.memo.name, 'memo', v, `${gallery(v.memo)}
 <div class="lista">${v.memo.alerts.map((a) => `<a class="rand alerta" href="/alerta/${a.id}"><span><strong>${esc(a.name)}</strong><em class="${urgency(a.days_left)}">${a.due ? left(a.days_left) : 'Inactivă'}</em></span><b>${a.due ? longDate(a.due) : 'Pune data'}</b></a>`).join('')}</div>
-<a class="buton" href="/memo/${v.memo.id}/alerta">${icon('alerta')}Creează o alertă</a>`,
-{ back: ['/memo', 'Memo'], action: `<a class="buton mic negru" href="/memo/${v.memo.id}/modifica">${icon('modifica')}Modifică</a>` });
+<a class="buton portocaliu" href="/memo/${v.memo.id}/alerta">${icon('alerta')}Creează o alertă</a>`,
+{ back: ['/memo', 'Memo'], action: `<a class="buton mic" href="/memo/${v.memo.id}/modifica">${icon('modifica')}Modifică</a>` });
 
 export const editMemo = (v) => app('Modifică memo', 'memo', v, `<form method="post" action="/memo/${v.memo.id}/modifica"><label>${KINDS[v.memo.kind].field}<input name="nume" maxlength="60" value="${esc(v.name)}" required autocomplete="off"></label>
 ${err(v.error)}<button class="buton">Salvează</button></form>${remove(`/memo/${v.memo.id}/sterge`, 'Șterge memo-ul', 'Se șterg și alertele și pozele lui. Nu se poate anula.', v.deleteError)}`,
@@ -145,7 +145,7 @@ ${dateField('data', a.due ?? '', 'Data expirării')}
 <fieldset><legend>La ce ore?</legend><div class="ore"><label>Prima<input type="time" name="ora1" value="${esc(a.first_time)}" required></label><label>A doua, opțional<input type="time" name="ora2" value="${esc(a.second_time)}"></label></div></fieldset>
 ${people(v)}
 ${err(v.error)}<button class="buton">Salvează alerta</button></form>
-${date ? `<section class="negru mesaj"><span>Așa va arăta mesajul</span><p>${esc(plain(`AutoMemo: ${a.name} pentru ${m.name} expira pe ${date}, ${a.days_before === 1 ? 'maine' : `in ${zile(a.days_before)}`}.`))}</p></section>` : ''}
+${date ? `<section class="mesaj"><span>Așa va arăta mesajul</span><p>${esc(plain(`AutoMemo: ${a.name} pentru ${m.name} expira pe ${date}, ${a.days_before === 1 ? 'maine' : `in ${zile(a.days_before)}`}.`))}</p></section>` : ''}
 ${a.id ? remove(`/alerta/${a.id}/sterge`, 'Șterge alerta', 'Alerta dispare din acest memo. Nu se poate anula.', v.deleteError) : ''}`, { back: [`/memo/${m.id}`, m.name] });
 };
 
@@ -165,7 +165,7 @@ export const account = (v) => app('Contul meu', 'cont', v, `
 ${v.contacts.map((c) => `<a class="rand" href="/contact/${c.id}"><span><strong>${esc(c.name)}</strong><em>${esc(where(c))}</em></span><b>Modifică</b></a>`).join('')}</div>
 <div class="doua">${[['telefon', 'Adaugă telefon'], ['email', 'Adaugă email']].map(([kind, text]) => (v.contacts.filter((c) => c.kind === kind).length < MAX_CONTACTS[kind] ? `<a class="buton mic" href="/contact/nou?tip=${kind}">${icon(kind)}${text}</a>` : '')).join('')}</div>
 <p class="gri">Cel mult 6 telefoane, cu al tău, și ${MAX_CONTACTS.email} adrese de email. La fiecare alertă alegi cine primește mesajul.</p>${NOT_YET}</section>
-<form method="post" action="/iesire"><button class="buton negru">${icon('iesire')}Ieși din cont</button></form>
+<form method="post" action="/iesire"><button class="buton">${icon('iesire')}Ieși din cont</button></form>
 ${remove('/cont/sterge', 'Șterge contul', 'Se șterg numărul tău și tot ce ai în cont. Nu se poate anula.', v.error)}`);
 
 export const message = (title, text) => doc(title, `${header()}<main class="lat text"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a href="/">Prima pagină</a></p></main>`);

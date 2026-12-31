@@ -1,10 +1,10 @@
 /* Tiparul AutoMemo: singurul loc unde se scriu culori, mărimi de scris și colțuri. Pagina /stil îl arată. */
 :root{
---portocaliu:#F26541; /* Butoane, alerte, ce expiră curând. Textul pe el e negru. */
---negru:#1A1A1A; /* Text, bara de jos, butoane secundare. */
---gri:#5F6165; /* Explicații și butonul Memo. */
+--portocaliu:#F26541; /* Alerta: bara, butoanele și termenele. Scris alb. */
+--negru:#1A1A1A; /* Memo: bara și butoanele. Scris alb. */
+--gri:#5F6165; /* Tot ce se scrie pe alb, plus contul și butonul plus. */
 --gri-deschis:#F1F1F2; /* Fundal pentru căsuțe, rânduri și desene. */
---alb:#FFFFFF; /* Fundalul paginii, textul pe negru, gri și roșu. */
+--alb:#FFFFFF; /* Fundalul paginii, scrisul pe negru, portocaliu, gri și roșu. */
 --linie:#C9CACC; /* Linii între rânduri. */
 --rosu:#E1000F; /* Numai expirat, erori și ștergere. */
 --titlu:38px; /* Titlul paginii. */

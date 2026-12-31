@@ -59,9 +59,10 @@ export function createApp({ pool, config }) {
     const parts = [];
     for await (const chunk of req) {
       size += chunk.length;
-      if (size > max) throw Object.assign(new Error('body too large'), { status: 413 });
-      parts.push(chunk);
+      if (size <= max) parts.push(chunk);
     }
+    // Refused only after reading to the end (nginx stops at 1 MB): stopping halfway leaves the connection stuck for the next request.
+    if (size > max) throw Object.assign(new Error('body too large'), { status: 413 });
     return Buffer.concat(parts);
   }
   const form = async (req) => new URLSearchParams((await readBody(req, 10_000)).toString());

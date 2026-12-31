@@ -308,6 +308,13 @@ test('photos: never more than 8, even sent at the same moment; only real JPEGs',
   const html = Buffer.from('<html><script>alert(1)</script>'.repeat(10));
   for (const bad of [Buffer.alloc(0), html, packed(html, jpeg(1)), packed(jpeg(1), html), Buffer.alloc(50, 255)]) assert.equal((await upload(b, memo, bad)).status, 415);
   assert.equal((await upload(b, memo, packed(jpeg(1), jpeg(2, 950_000)))).status, 413);
+  // A refused photo must not leave the connection stuck for whatever comes next.
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let i = 0; i < 6; i++) {
+      assert.equal((await upload(b, memo, packed(jpeg(1), jpeg(2, 950_000)))).status, 413);
+      assert.equal((await fetch(`${base}/termeni`, { signal: AbortSignal.timeout(2000) })).status, 200);
+    }
+  }));
 });
 
 test('photos of another account cannot be seen, added or deleted', async () => {

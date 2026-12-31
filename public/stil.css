@@ -37,11 +37,10 @@ input:not([type=checkbox],[type=radio]){height:56px;width:100%;padding:0 14px;bo
 .intrare{min-height:100vh;max-width:460px;margin:0 auto;background:#fff;display:flex;flex-direction:column}
 .sus{padding:44px 24px 30px;display:flex;flex-direction:column;gap:18px}.sus h1{font-size:36px}.sus a{align-self:flex-start;line-height:0}
 .intrare main{flex:1;padding:28px 24px 34px}
-@media(min-width:700px){.intrare{min-height:0;margin:7vh auto;border-radius:22px;overflow:hidden}}
-.app{min-height:100vh;display:flex}.app nav{flex:none;width:230px;padding:22px 14px;display:flex;flex-direction:column;gap:6px}
-.app nav .marca{padding:0 6px 18px}.fila{display:flex;align-items:center;min-height:50px;padding:0 16px;border-radius:12px;font-weight:700;text-decoration:none}
+.app{min-height:100vh;display:flex;background:#fff}.app nav{flex:none;display:flex;gap:6px}
+.fila{display:flex;align-items:center;min-height:50px;padding:0 16px;border-radius:12px;font-weight:700;text-decoration:none}
 .fila[aria-current]{background:var(--o);color:var(--k)}
-.app main{flex:1;max-width:760px;padding:34px 32px;display:flex;flex-direction:column;gap:22px}.app h1{font-size:38px}.app main h2{font-size:25px}.app main p{margin:6px 0 0}
+.app main{flex:1;display:flex;flex-direction:column;gap:22px}.app h1{font-size:38px}.app main h2{font-size:25px}.app main p{margin:6px 0 0}
 .gol{background:var(--l);border-radius:18px;padding:26px 24px}.proba{background:var(--o);border-radius:18px;padding:20px 22px}
 dl{margin:0;border-block:1px solid #C9CACC;padding:12px 0}dt{color:var(--g)}dd{margin:0;font-size:20px;font-weight:900}
 .app details form{padding-top:12px;align-items:flex-start}
@@ -64,9 +63,18 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .zi{flex:none;width:62px;padding:6px 0;border-radius:10px;background:#fff;color:var(--k);display:flex;flex-direction:column;align-items:center;line-height:1.15;font-size:15px}.zi strong{font-size:22px}.zi small{font-size:13px;color:var(--g)}
 .ce{flex:1;display:flex;flex-direction:column;overflow-wrap:anywhere}.ce strong{font-size:19px}.termen>b{flex:none;max-width:42%;text-align:right}
 .sterge{margin-top:10px}
-.poze{display:flex;flex-direction:column;gap:10px}.poze a{display:block;line-height:0}.poze a .mare{height:clamp(220px,38vw,340px);object-fit:cover}
+.poze{display:flex;flex-direction:column;gap:10px}.poze a{display:block;line-height:0}.poze a .mare{height:220px;object-fit:cover}
 .sir{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.sir .poza{width:84px;height:63px;border-radius:10px}
 .adauga{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:center;min-height:63px;padding:0 18px;border:2px dashed #77797D;border-radius:10px;cursor:pointer}.adauga input{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer}.adauga:focus-within{outline:3px solid #2C6BED;outline-offset:2px}.adauga:has(:disabled){opacity:.5}
 .app main #stare{margin:0;font-weight:700}#stare:empty{display:none}
 .intreaga{display:block;max-height:70vh;margin:0 auto;border-radius:14px}.treceri{display:flex;justify-content:space-between}
-@media(max-width:699px){.app{flex-direction:column}.app main{padding:26px 20px;width:100%}.app nav{order:2;position:sticky;bottom:0;width:100%;flex-direction:row;padding:10px 12px max(14px,env(safe-area-inset-bottom))}.app nav .marca{display:none}.fila{flex:1;justify-content:center}}
+.app{flex-direction:column}.app main{padding:26px 20px;width:100%;max-width:none}.app nav{order:2;position:sticky;bottom:0;width:100%;flex-direction:row;padding:10px 12px max(14px,env(safe-area-inset-bottom))}.fila{flex:1;justify-content:center}
+/* On a computer the app is shown inside a drawn phone; on a real phone it fills the screen. */
+@media(min-width:700px){
+.fond{min-height:100vh;display:grid;place-items:center;padding:20px}
+.app,.intrare{position:relative;width:414px;max-width:none;height:min(868px,100vh - 40px);min-height:480px;margin:0;border:12px solid #111;border-radius:54px;background:#fff;overflow:hidden;box-shadow:0 0 0 2px #77797D,0 24px 60px #0005}
+.app::before,.intrare::before{content:"";flex:none;height:38px;background:radial-gradient(circle at 12px 50%,var(--pastila,#111) 11.5px,#0000 12px) calc(50% - 40px) 50%/24px 24px no-repeat,radial-gradient(circle at 12px 50%,var(--pastila,#111) 11.5px,#0000 12px) calc(50% + 40px) 50%/24px 24px no-repeat,linear-gradient(var(--pastila,#111) 0 0) center/80px 23px no-repeat,var(--bara,#fff)}
+.app::before{order:-1}.app main{overflow-y:auto;padding-top:14px;scrollbar-width:thin}
+.intrare{overflow-y:auto;scrollbar-width:none;--bara:var(--k);--pastila:#4A4B4E}.sus{padding-top:20px}
+.app nav{padding-bottom:18px;position:static}
+}

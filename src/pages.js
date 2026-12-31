@@ -60,9 +60,8 @@ const picture = (kind, cls = '') => `<img class="poza ${kind} ${cls}" src="/${ki
 
 const app = (title, on, { counts }, body, { back, action = '' } = {}) => {
   const tab = (key, href, label, n) => `<a class="fila" href="${href}"${on === key ? ' aria-current="page"' : ''}>${label}${n == null ? '' : ` <b>${n}</b>`}</a>`;
-  return doc(title, `<div class="app"><nav class="negru" aria-label="Navigare"><a class="marca" href="/memo">${logo(40)}<span>AutoMemo</span></a>
-${tab('memo', '/memo', 'Memo', counts.memos)}${tab('alerte', '/alerte', 'Alerte', counts.alerts)}${tab('cont', '/cont', 'Cont')}</nav>
-<main>${back ? `<a class="inapoi" href="${back[0]}">‹ ${esc(back[1])}</a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}</div>${body}</main></div>`);
+  return doc(title, `<div class="app"><nav class="negru" aria-label="Navigare">${tab('memo', '/memo', 'Memo', counts.memos)}${tab('alerte', '/alerte', 'Alerte', counts.alerts)}${tab('cont', '/cont', 'Cont')}</nav>
+<main>${back ? `<a class="inapoi" href="${back[0]}">‹ ${esc(back[1])}</a>` : ''}<div class="titlu"><h1>${esc(title)}</h1>${action}</div>${body}</main></div>`, 'fond');
 };
 
 const remove = (action, title, text, error) => `<details class="sterge"${error ? ' open' : ''}><summary>${title}</summary><form method="post" action="${action}"><p>${text}</p>

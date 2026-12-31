@@ -28,3 +28,4 @@ Culori: portocaliu #F26541, negru #1A1A1A, gri; font Lato. SMS-urile se scriu f�
 - **Încă nefăcute:** trimiterea mesajelor, alegerea telefoanelor și emailurilor pe alertă, plata.
 - În afară de adăugarea pozelor, paginile merg fără JavaScript. Fără stiluri inline (CSP le blochează).
 - Teste: `TEST_DATABASE_URL=postgres://... npm test`. Șterg schema `public` a acelei baze.
+- Aplicația și intrarea în cont au un singur aspect, de telefon. Pe ecrane de la 700px apar într-un telefon desenat (numai CSS, la finalul `stil.css`); prima pagină și textele legale rămân pe tot ecranul.

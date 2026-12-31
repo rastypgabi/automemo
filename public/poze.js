@@ -58,6 +58,23 @@
     if (left) { status.textContent = left; status.className = 'eroare'; sessionStorage.removeItem('poze'); }
   } catch { /* no storage: only the message after a partial upload is lost */ }
 
+  // The gallery: the arrows show only when there is something more on that side.
+  const strip = document.querySelector('.sir');
+  const [before, after] = document.querySelectorAll('.sageata');
+  const arrows = () => {
+    before.hidden = strip.scrollLeft < 5;
+    after.hidden = strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 5;
+  };
+  const move = (way) => strip.scrollBy({ left: way * strip.clientWidth * 0.68, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  before.addEventListener('click', () => move(-1));
+  after.addEventListener('click', () => move(1));
+  strip.addEventListener('scroll', arrows, { passive: true });
+  addEventListener('resize', arrows);
+  try {
+    if (sessionStorage.getItem('poza-noua')) { sessionStorage.removeItem('poza-noua'); strip.scrollLeft = strip.scrollWidth; }
+  } catch { /* the gallery then starts from the first photo */ }
+  arrows();
+
   field?.addEventListener('change', async () => {
     const files = [...field.files];
     if (!files.length) return;
@@ -69,7 +86,7 @@
       try { await send(file); sent++; } catch (err) { problem = err.message; break; }
     }
     if (sent) {
-      if (problem) try { sessionStorage.setItem('poze', problem); } catch { /* as above */ }
+      try { sessionStorage.setItem('poza-noua', '1'); if (problem) sessionStorage.setItem('poze', problem); } catch { /* as above */ }
       return location.reload();
     }
     status.textContent = problem;

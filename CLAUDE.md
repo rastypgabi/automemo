@@ -33,7 +33,7 @@ Culori (Rasty): numai portocaliu #F26541, negru #1A1A1A, griuri și alb, plus ro
 - Lista Memo (Rasty): fundal negru, numele, clopoțel roșu cu câte alerte au expirat, clopoțel portocaliu cu câte sunt active, poza pătrată în dreapta. Fără săgeată la Memo în bara de jos și fără titlu sau buton sus (se repetau); sus rămâne doar omulețul.
 - Pagina Alerte (Rasty): fundal portocaliu, fără titlu și săgeată, „Alerte expirate” (roșii) apoi „Alerte active” (albe), pe luni, în ordinea datelor, cu ziua în căsuță; cele două titluri în gri închis. În dreapta un calendar cu numărul de zile în el, fără text.
 - Butoanele de sus sunt rotunde, doar cu icon (contul, creionul de la memo), fără text (Rasty).
-- La poze, butonul are doar aparatul foto și numărul („0/8”), fără text (Rasty).
+- Pagina unui memo (Rasty): pozele sunt o galerie de pătrate, trei pe ecran, cu săgeți stânga-dreapta, iar ultimul pătrat e plusul cu „1/8”. La fiecare alertă: clopoțel cu zilele rămase (roșu dacă a expirat), în dreapta un pătrat cu ziua și luna, iar anul dedesubt.
 - **Tiparul:** culorile, mărimile de scris și colțurile se scriu numai în `public/tipar.css`, iconurile numai în `src/icons.js`; `/stil` le arată (numai în modul de test). Orice ecran nou le folosește pe acestea; un test refuză valori scrise direct în `stil.css`.
 - Bara de jos (Rasty): Memo și câte sunt, plus la mijloc (memo nou, pe gri), Alerte și câte sunt. Contul e la omulețul din dreapta sus. Rasty nu vrea plăcuțe de înmatriculare desenate.
 - Aplicația și intrarea în cont au un singur aspect, de telefon. Pe ecrane de la 700px apar într-un telefon desenat (numai CSS, la finalul `stil.css`); prima pagină și textele legale rămân pe tot ecranul.

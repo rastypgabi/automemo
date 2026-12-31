@@ -54,9 +54,7 @@ export const newAccount = ({ phone: p, error }) => card('Cont nou', 'Îți facem
 const MONTHS = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'];
 const day = (iso) => Number(iso.slice(8));
 const month = (iso) => MONTHS[Number(iso.slice(5, 7)) - 1];
-const longDate = (iso) => `${day(iso)} ${month(iso)} ${iso.slice(0, 4)}`;
 const left = (n) => (n < 0 ? `expirat de ${zile(-n)}` : n === 0 ? 'expiră azi' : n === 1 ? 'expiră mâine' : `în ${zile(n)}`);
-const urgency = (n) => (n == null ? '' : n < 0 ? 'expirat' : n <= 30 ? 'curand' : '');
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const picture = (kind, cls = '') => `<img class="poza ${kind} ${cls}" src="/${kind}.svg" alt="">`;
 
@@ -84,10 +82,10 @@ ${k.suggested.length ? `<fieldset><legend>Când expiră?</legend><p class="gri">
 ${err(v.error)}<button class="buton">Salvează memo</button></form>`, { back: ['/memo', 'Memo'] });
 };
 
-const gallery = ({ id, kind, name, photos }) => `<section class="poze" aria-label="Poze">${photos.length
-  ? `<a href="/poza/${photos[0]}/vezi"><img class="poza mare" src="/poza/${photos[0]}" alt="Poza principală pentru ${esc(name)}"></a>` : picture(kind, 'mare')}
-<div class="sir">${photos.slice(1).map((p, i) => `<a href="/poza/${p}/vezi"><img class="poza" src="/poza/${p}/mica" alt="Poza ${i + 2}"></a>`).join('')}
-${photos.length < MAX_PHOTOS ? '<label class="adauga" title="Adaugă poze">' + icon('poza') + '<span aria-hidden="true">' + photos.length + '/' + MAX_PHOTOS + '</span><input id="poze" aria-label="Adaugă poze, ' + photos.length + ' din ' + MAX_PHOTOS + '" type="file" accept="image/*" multiple data-catre="/memo/' + id + '/poze"></label>' : `<span class="adauga plina">${icon('poza')}${photos.length}/${MAX_PHOTOS}<span class="ascuns"> poze, nu mai încap</span></span>`}</div>
+const arrow = (cls, name, label) => `<button type="button" class="sageata ${cls}" aria-label="${label}" title="${label}" hidden>${icon(name)}</button>`;
+const gallery = ({ id, kind, name, photos }) => `<section class="poze" aria-label="Poze"><div class="galerie">${arrow('stanga', 'inapoi', 'Pozele dinainte')}<div class="sir">${photos.length
+  ? photos.map((p, i) => `<a href="/poza/${p}/vezi"><img class="poza" src="/poza/${p}/mica" alt="Poza ${i + 1} pentru ${esc(name)}"></a>`).join('') : picture(kind)}
+${photos.length < MAX_PHOTOS ? `<label class="adauga" title="Adaugă poze">${icon('plus')}<span aria-hidden="true">${photos.length}/${MAX_PHOTOS}</span><input id="poze" aria-label="Adaugă poze, ${photos.length} din ${MAX_PHOTOS}" type="file" accept="image/*" multiple data-catre="/memo/${id}/poze"></label>` : ''}</div>${arrow('dreapta', 'inainte', 'Pozele următoare')}</div>
 <p id="stare" role="status"></p></section><script src="/poze.js" defer></script>`;
 
 export const photo = (v) => {
@@ -100,8 +98,14 @@ ${i > 0 ? `<form method="post" action="/poza/${v.id}/prima"><button class="buton
 ${remove(`/poza/${v.id}/sterge`, 'Șterge poza', 'Poza se șterge definitiv.', v.error)}`, { back: [`/memo/${id}`, name] });
 };
 
+const memoAlert = (a) => {
+  const late = a.days_left < 0;
+  return `<a class="rand alerta" href="/alerta/${a.id}"><span><strong>${esc(a.name)}</strong>${a.due
+    ? `<span class="clopot ${late ? 'expirat' : 'activ'}">${icon('alerta')}${late ? '<span class="ascuns">expirat de </span>' : ''}<b>${a.days_left === 0 ? 'azi' : zile(Math.abs(a.days_left))}</b></span>` : '<em>Inactivă</em>'}</span>${a.due
+    ? `<span class="data${late ? ' expirat' : ''}"><b>${day(a.due)} ${month(a.due)}</b>${a.due.slice(0, 4)}</span>` : '<span class="data fara"><b>Pune</b>data</span>'}</a>`;
+};
 export const memo = (v) => app(v.memo.name, 'memo', v, `${gallery(v.memo)}
-<div class="lista">${v.memo.alerts.map((a) => `<a class="rand alerta" href="/alerta/${a.id}"><span><strong>${esc(a.name)}</strong><em class="${urgency(a.days_left)}">${a.due ? left(a.days_left) : 'Inactivă'}</em></span><b>${a.due ? longDate(a.due) : 'Pune data'}</b></a>`).join('')}</div>
+<div class="lista">${v.memo.alerts.map(memoAlert).join('')}</div>
 <a class="buton portocaliu" href="/memo/${v.memo.id}/alerta">${icon('alerta')}Creează o alertă</a>`,
 { back: ['/memo', 'Memo'], action: `<a class="rotund" href="/memo/${v.memo.id}/modifica" aria-label="Modifică" title="Modifică">${icon('modifica')}</a>` });
 
